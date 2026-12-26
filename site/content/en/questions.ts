@@ -1,0 +1,8 @@
+export default [
+ ['Do you know who owns this service?','Someone needs to make decisions and arrange follow-up.','A procurement systems manager could own a contract service.','Ask the business to name a responsible role and set a follow-up date.'],
+ ['Do you know how long the information must stay confidential?','The period of protection can differ from the time you keep the file.','A contract may reveal a business term that matters for ten years.','Choose one type of information and ask its owner how long it needs protection.'],
+ ['Do you know where the data is sent, stored or signed?','A single transfer can involve several systems.','A contract goes from a browser to a signing service and then to an archive.','Draw the flow from sender to recipient and mark any unknown steps.'],
+ ['Do you have an up-to-date list of systems and dependencies in this flow?','You need to know which parts a change could affect before trying it.','A legacy integration may need a separate update.','Complete the inventory template with IT and record the version of each component.'],
+ ['Has your supplier identified the versions covered and when you can test them?','A new feature may be missing from the version you use.','Ask for a test date for both the web interface and the archive.','Which versions and interfaces are covered, and when can we test our version?'],
+ ['Have you tested a change and how to roll it back if it fails?','A rehearsal helps you spot potential disruption early.','Use a fictional contract and restore the previous version in a test environment.','Arrange a limited pilot. Decide when to stop and how to roll back.']
+]

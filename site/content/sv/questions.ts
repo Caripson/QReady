@@ -1,0 +1,8 @@
+export default [
+ ['Vet ni vem som ansvarar för tjänsten?','Någon behöver kunna fatta beslut och boka uppföljning.','För ett avtalssystem kan det vara systemägaren på inköp.','Be verksamheten utse en ansvarig roll och bestäm en dag för uppföljning.'],
+ ['Vet ni hur länge informationen måste vara hemlig?','Skyddstiden kan vara längre eller kortare än tiden ni sparar filen.','Ett avtal kan avslöja ett affärsvillkor som är känsligt i tio år.','Välj en typ av uppgift och fråga informationsägaren hur länge den behöver skyddas.'],
+ ['Vet ni var uppgifterna överförs, lagras eller signeras?','En enda överföring kan gå genom flera system.','Ett avtal skickas från webbläsaren till signering och vidare till ett arkiv.','Rita flödet från avsändare till mottagare och markera okända delar.'],
+ ['Har ni en aktuell lista över system och beroenden i flödet?','Ni behöver veta vilka delar som påverkas innan ni kan prova en ändring.','En äldre integration kan behöva en egen anpassning.','Fyll i inventeringsmallen tillsammans med IT och ange version för varje del.'],
+ ['Har leverantören beskrivit vilka versioner som omfattas och när ni kan prova?','En funktion i en ny version behöver inte finnas i den ni använder.','Be om ett testdatum för både webbgränssnittet och arkivet.','Vilka versioner och gränssnitt omfattas, och när kan vi prova med vår version?'],
+ ['Har ni testat ett byte och hur ni återgår om det misslyckas?','En övning ger er möjlighet att upptäcka avbrott i tid.','Prova ett påhittat avtal och återställ den tidigare versionen i testmiljön.','Boka en avgränsad pilot. Bestäm när ni ska avbryta och hur ni går tillbaka.']
+]

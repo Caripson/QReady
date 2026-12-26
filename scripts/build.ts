@@ -1,0 +1,51 @@
+import {build} from 'esbuild'
+import {readFileSync,writeFileSync,mkdirSync,cpSync,rmSync,existsSync,statSync} from 'node:fs'
+import {dirname} from 'node:path'
+import {illustration} from './illustration'
+import {type Lang,pages,base,host,brandMark,isInteractive,url} from '../site/shared'
+import {meta,shell,portal} from '../site/layout'
+import {escapeHTML as e} from '../core/export'
+import {demo,secondDemo} from '../core/model'
+import {cbom} from '../core/files'
+import {gzipSync} from 'node:zlib'
+const out='dist'+base
+const dir=out+'assets'
+rmSync('dist',{recursive:true,force:true})
+mkdirSync(dir,{recursive:true})
+const write=(file:string,text:string)=>{mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text)}
+for(const [file,target] of [['LICENSE','LICENSE'],['NOTICE','NOTICE'],['THIRD_PARTY.md','THIRD_PARTY']])cpSync(file,out+target+'.txt')
+const cache='.generated/images'
+mkdirSync(cache,{recursive:true})
+for (const dark of [false,true]){
+ const path=cache+(dark?'/quantum-night.webp':'/quantum-day.webp')
+ if(!existsSync(path)||statSync(path).mtimeMs<statSync('scripts/illustration.ts').mtimeMs)await illustration(cache,dark)
+}
+cpSync(cache,dir,{recursive:true})
+cpSync('node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2',dir+'/dm-sans.woff2')
+write(dir+'/qready.svg',brandMark)
+await build({entryPoints:['site/assets/main.ts','site/assets/site.css'],bundle:true,external:['*.woff2'],format:'esm',splitting:true,chunkNames:'module-[hash]',outdir:dir,target:'es2022',minify:true,legalComments:'none'})
+await build({entryPoints:['site/assets/worker.ts'],bundle:true,outdir:dir,format:'iife',target:'es2022',minify:true,legalComments:'none',loader:{'.pem':'text'}})
+const head=(title:string,description:string,links:string)=>`<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>${e(title)}</title><meta name="description" content="${e(description)}">${links}<link rel="icon" type="image/svg+xml" href="${base}assets/qready.svg"><link rel="preload" href="${base}assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${base}assets/site.css"><script type="module" src="${base}assets/main.js"></script>`
+const alt=(sv:string,en:string,def:string)=>[['sv',sv],['en',en],['x-default',def]].map(([l,p])=>`<link rel="alternate" hreflang="${l}" href="${host}${p}">`).join('')
+const addresses=[host+base]
+for(const id of pages)for(const lang of ['sv','en'] as const){
+ const other=lang==='sv'?'en':'sv'
+ const {seoTitle,desc,title}=meta(lang,id)
+ if(!desc||!title)throw Error('Missing copy for '+id)
+ const otherMeta=meta(other,id)
+ const path=url(lang,id),canonical=host+path
+ addresses.push(canonical)
+ const ld=JSON.stringify({'@context':'https://schema.org','@type':'WebPage',name:title,inLanguage:lang,url:canonical,description:desc,creator:{'@type':'Person',name:'Johan Caripson'}}).replaceAll('<','\\u003c')
+ const links=`<link rel="canonical" href="${canonical}">${alt(url('sv',id),url('en',id),id==='home'?base:url('en',id))}
+ <meta property="og:url" content="${canonical}"><meta property="og:locale" content="${lang==='sv'?'sv_SE':'en_GB'}"><meta property="og:site_name" content="QReady"><meta property="og:title" content="${e(seoTitle)}"><meta property="og:image" content="${host+base}assets/share-${lang}.png"><meta property="og:description" content="${e(desc)}"><meta property="og:type" content="website"><script type="application/ld+json">${ld}</script>`
+ const pair=isInteractive(id)?`<template id="translation" data-title="${e(otherMeta.seoTitle)}" data-description="${e(otherMeta.desc)}">${shell(other,id)}</template>`:''
+ write('dist'+path+'index.html',`<!doctype html><html lang="${lang}"><head>${head(seoTitle,desc,links)}</head><body data-page="${id}">${shell(lang,id)}${pair}</body></html>`)
+}
+for (const missing of [false,true])write(out+(missing?'404':'index')+'.html',`<!doctype html><html lang="sv"><head>${head(missing?'404 | QReady':'QReady · Svenska / English','QReady · Kvantberedskap på svenska och engelska. Quantum readiness in Swedish and English.',missing?'<meta name="robots" content="noindex">':`<link rel="canonical" href="${host+base}">${alt(url('sv','home'),url('en','home'),base)}`)}</head><body>${portal(missing)}</body></html>`)
+write(out+'sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+addresses.map(x=>'<url><loc>'+x+'</loc></url>').join('')+'</urlset>')
+write(out+'.nojekyll','')
+for(const [filename,content] of Object.entries({'service-a.json':demo(),'follow-up.json':secondDemo(),'example.cbom.json':cbom(demo())})){
+ write(out+'examples/'+filename,JSON.stringify(content,null,2)+'\n')
+}
+for(const file of ['rules/assessment.json','schemas/qready-1.0.json','fixtures/example.pem'])cpSync(file,out+'examples/'+file.split('/')[1])
+console.log('Built',addresses.length,'URLs under',base,'· main JS',Math.round(gzipSync(readFileSync(dir+'/main.js')).length/1024),'KiB gzip')
