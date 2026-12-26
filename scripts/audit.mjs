@@ -23,7 +23,7 @@ for(const f of files){
  const ids=nodes.map(n=>attr(n,'id')).filter(Boolean)
  assert.equal(new Set(ids).size,ids.length,'duplicate ID '+f)
  const lang=attr(all('html')[0],'lang')
- if(f.includes('/'))assert.equal(lang,f.split('/')[0])
+ if(f.includes('/')&&f!=='auth/index.html')assert.equal(lang,f.split('/')[0])
  assert.equal(all('main').length,1)
  assert.equal(all('h1').length,1,f)
  for(const x of nodes)for(const k of ['href','src']){
@@ -38,7 +38,7 @@ for(const f of files){
  if(u.hash)edges.push([key,u.hash.slice(1)])
  }
  }
- if(f==='404.html')continue
+ if(f==='404.html'||f==='auth/index.html')continue
  const title=all('title')[0].childNodes[0].value
  const desc=attr(all('meta').find(m=>attr(m,'name')==='description'),'content')
  assert.ok(title&&desc&&!titles.has(title)&&!descs.has(desc),'Duplicate metadata '+f)

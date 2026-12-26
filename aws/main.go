@@ -1,0 +1,129 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"sync"
+
+	"github.com/Caripson/QReady/internal/pilot"
+	"github.com/aws/aws-lambda-go/events"
+	"github.com/aws/aws-lambda-go/lambda"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/smithy-go"
+)
+
+const (
+	region  = "us-east-1"
+	object  = "private/quota-v1.json"
+	maximum = 256 * 1024
+)
+
+type api interface {
+	GetObject(context.Context, *s3.GetObjectInput, ...func(*s3.Options)) (*s3.GetObjectOutput, error)
+	PutObject(context.Context, *s3.PutObjectInput, ...func(*s3.Options)) (*s3.PutObjectOutput, error)
+}
+type ledgerStore struct {
+	client api
+	bucket string
+}
+
+var stopped = errors.New("paused")
+
+// Never initialise or reset a ledger from a public request. A missing object,
+// permission problem or truncated response closes the service.
+func (s ledgerStore) Load(ctx context.Context) (pilot.Ledger, string, error) {
+	var empty pilot.Ledger
+	r, err := s.client.GetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(object)})
+	if err != nil {
+		return empty, "", stopped
+	}
+	defer r.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(r.Body, maximum+1))
+	if err != nil || len(data) > maximum || r.ETag == nil || *r.ETag == "" {
+		return empty, "", stopped
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	var l pilot.Ledger
+	if d.Decode(&l) != nil || d.Decode(&struct{}{}) != io.EOF || l.Version != 1 {
+		return empty, "", stopped
+	}
+	return l, *r.ETag, nil
+}
+func (s ledgerStore) Replace(ctx context.Context, l pilot.Ledger, revision string) error {
+	data, err := json.Marshal(l)
+	if err != nil || len(data) > maximum || revision == "" || revision == "*" {
+		return stopped
+	}
+	_, err = s.client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket: aws.String(s.bucket), Key: aws.String(object), ContentType: aws.String("application/json"),
+		IfMatch: aws.String(revision), Body: bytes.NewReader(data),
+	})
+	if err == nil {
+		return nil
+	}
+	var code smithy.APIError
+	if errors.As(err, &code) && (code.ErrorCode() == "PreconditionFailed" || code.ErrorCode() == "ConditionalRequestConflict") {
+		return pilot.Conflict
+	}
+	return stopped
+}
+
+var handler = sync.OnceValue(func() http.Handler {
+	off := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(503)
+		io.WriteString(w, `{"issue":"paused"}`)
+	})
+	bucket := os.Getenv("QREADY_QUOTA_BUCKET")
+	if os.Getenv("QREADY_PILOT") != "enabled" || os.Getenv("AWS_REGION") != region || bucket == "" {
+		return off
+	}
+	cfg, err := config.LoadDefaultConfig(context.Background(), config.WithRegion(region), config.WithRetryMaxAttempts(1))
+	if err != nil {
+		return off
+	}
+	store := ledgerStore{s3.NewFromConfig(cfg), bucket}
+	svc, err := pilot.New(store, pilot.GitHub{ClientID: os.Getenv("QREADY_GITHUB_ID"), Secret: os.Getenv("QREADY_GITHUB_SECRET")}, []byte(os.Getenv("QREADY_SESSION_KEY")), []byte(os.Getenv("QREADY_QUOTA_KEY")))
+	if err != nil {
+		return off
+	}
+	return svc
+})
+
+// Buffered responses only. No raw event logging, forwarding or retries.
+func invoke(ctx context.Context, e events.LambdaFunctionURLRequest) events.LambdaFunctionURLResponse {
+	headers := map[string]string{"Cache-Control": "no-store", "Content-Type": "application/json", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff"}
+	refused := events.LambdaFunctionURLResponse{StatusCode: 403, Headers: headers, Body: `{"issue":"blocked"}`}
+	if e.RequestContext.HTTP.Method != "POST" || (e.RawPath != "/session" && e.RawPath != "/check") || e.RawQueryString != "" || e.IsBase64Encoded || len(e.Body) == 0 || len(e.Body) > 1024 {
+		return refused
+	}
+	r, err := http.NewRequestWithContext(ctx, "POST", e.RawPath, strings.NewReader(e.Body))
+	if err != nil {
+		return refused
+	}
+	for key, value := range e.Headers {
+		switch strings.ToLower(key) {
+		case "content-type", "origin", "x-qready-session":
+			r.Header.Set(key, value)
+		}
+	}
+	w := httptest.NewRecorder()
+	handler().ServeHTTP(w, r)
+	for k := range w.Header() {
+		headers[k] = w.Header().Get(k)
+	}
+	if w.Body.Len() > 65536 {
+		return refused
+	}
+	return events.LambdaFunctionURLResponse{StatusCode: w.Code, Headers: headers, Body: w.Body.String()}
+}
+func main() { lambda.Start(invoke) }

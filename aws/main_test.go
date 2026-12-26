@@ -1,0 +1,55 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"github.com/Caripson/QReady/internal/pilot"
+	"github.com/aws/aws-lambda-go/events"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/smithy-go"
+	"io"
+	"testing"
+)
+
+type mock struct{ data []byte }
+
+func (m *mock) GetObject(_ context.Context, v *s3.GetObjectInput, _ ...func(*s3.Options)) (*s3.GetObjectOutput, error) {
+	if *v.Key != object {
+		return nil, stopped
+	}
+	return &s3.GetObjectOutput{Body: io.NopCloser(bytes.NewReader(m.data)), ETag: aws.String("a")}, nil
+}
+func (m *mock) PutObject(_ context.Context, v *s3.PutObjectInput, _ ...func(*s3.Options)) (*s3.PutObjectOutput, error) {
+	if v.IfMatch == nil || *v.IfMatch != "a" {
+		return nil, &smithy.GenericAPIError{Code: "PreconditionFailed"}
+	}
+	m.data, _ = io.ReadAll(v.Body)
+	return &s3.PutObjectOutput{}, nil
+}
+func TestClosedAndConditional(t *testing.T) {
+	t.Setenv("QREADY_PILOT", "")
+	ctx := context.Background()
+	e := events.LambdaFunctionURLRequest{RawPath: "/check", Body: "{}"}
+	if invoke(ctx, e).StatusCode != 403 {
+		t.Fatal("method")
+	}
+	e.RequestContext.HTTP.Method = "POST"
+	if invoke(ctx, e).StatusCode != 503 {
+		t.Fatal("not closed")
+	}
+	store := ledgerStore{&mock{}, "test"}
+	if _, _, err := store.Load(ctx); err == nil {
+		t.Fatal("empty ledger")
+	}
+	if err := store.Replace(ctx, pilot.Ledger{Version: 1}, "b"); !errors.Is(err, pilot.Conflict) {
+		t.Fatal(err)
+	}
+	if err := store.Replace(ctx, pilot.Ledger{Version: 1}, "a"); err != nil {
+		t.Fatal(err)
+	}
+	if _, rev, err := store.Load(ctx); err != nil || rev != "a" {
+		t.Fatal("not loaded")
+	}
+}

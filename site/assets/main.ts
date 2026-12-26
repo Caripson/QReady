@@ -1,3 +1,4 @@
+import {signOut} from './auth'
 import {cancelHandoff,handoff,receiveHost} from './handoff'
 import {cancelCheck,scan} from './measure'
 import {type Lang,type Page,type Check,base,ui,url,isInteractive,button,icon,checks} from '../shared'
@@ -176,6 +177,7 @@ document.addEventListener('click',async ev=>{
  if(current===state)dirty=!!state.report||!!state.challenge
  return
  }
+ if(act==='logout'){signOut(state);state.issue='';state.authorized=false;dirty=false;refresh('scan');return}
  if(act==='handoff'){handoff(lang,state,refresh);return}
  if(act==='cancel-scan'){cancelCheck();state.reading=false;refresh('scan');return}
  if(act==='new-challenge'){state.challenge='';state.issue='';refresh('scan');return}

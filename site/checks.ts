@@ -27,7 +27,7 @@ export function catalogue(lang:Lang){
  }).join('')}</div>`).join('')}`
 }
 export function empty(){
- return {host:'',authorized:false,challenge:'',expires:0,quick:blank(),step:0,done:false,answers:[] as number[],flags:[] as number[],edits:{} as Edits,day:new Date().toISOString().slice(0,10),report:undefined as Report|undefined,previous:undefined as Report|undefined,issue:'',reading:false,skipped:false,custom:false,info:''}
+ return {session:'',sessionUntil:0,remaining:0,resetAt:0,host:'',authorized:false,challenge:'',expires:0,quick:blank(),step:0,done:false,answers:[] as number[],flags:[] as number[],edits:{} as Edits,day:new Date().toISOString().slice(0,10),report:undefined as Report|undefined,previous:undefined as Report|undefined,issue:'',reading:false,skipped:false,custom:false,info:''}
 }
 export type State=ReturnType<typeof empty>
 export function activeTasks(id:Page,s:State):Task[]{

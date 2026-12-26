@@ -9,6 +9,7 @@ import {escapeHTML as e} from '../core/export'
 import {demo,secondDemo} from '../core/model'
 import {cbom} from '../core/files'
 import {gzipSync} from 'node:zlib'
+if(service.region!=='us-east-1'||!!service.endpoint!==!!service.clientId||service.endpoint&&!/^https:\/\/[a-z0-9-]+[.]cloudfront[.]net$/.test(service.endpoint))throw Error('Invalid pilot configuration')
 const out='dist'+base
 const dir=out+'assets'
 rmSync('dist',{recursive:true,force:true})
@@ -26,6 +27,10 @@ cpSync('node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-norma
 write(dir+'/qready.svg',brandMark)
 await build({entryPoints:['site/assets/main.ts','site/assets/site.css'],bundle:true,external:['*.woff2'],format:'esm',splitting:true,chunkNames:'module-[hash]',outdir:dir,target:'es2022',minify:true,legalComments:'none'})
 await build({entryPoints:['site/assets/worker.ts'],bundle:true,outdir:dir,format:'iife',target:'es2022',minify:true,legalComments:'none',loader:{'.pem':'text'}})
+if(service.endpoint){
+ await build({entryPoints:['site/assets/callback.ts'],bundle:true,outdir:dir,format:'iife',target:'es2022',minify:true})
+ write(out+'auth/index.html',`<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; base-uri 'none'; form-action 'none'"><title>GitHub · QReady</title><script src="${base}assets/callback.js" defer></script></head><body><main><h1>GitHub · QReady</h1><p>Du kan stänga det här fönstret.</p><p lang="en">You can close this window.</p></main></body></html>`)
+}
 const head=(title:string,description:string,links:string)=>`<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; worker-src 'self'; connect-src 'self' ${service.endpoint?new URL(service.endpoint).origin:''}; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>${e(title)}</title><meta name="description" content="${e(description)}">${links}<link rel="icon" type="image/svg+xml" href="${base}assets/qready.svg"><link rel="preload" href="${base}assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${base}assets/site.css"><script type="module" src="${base}assets/main.js"></script>`
 const alt=(sv:string,en:string,def:string)=>[['sv',sv],['en',en],['x-default',def]].map(([l,p])=>`<link rel="alternate" hreflang="${l}" href="${host}${p}">`).join('')
 const addresses=[host+base]
