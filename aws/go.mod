@@ -1,6 +1,6 @@
 module github.com/Caripson/QReady/aws
 
-go 1.26.5
+go 1.26.12
 
 replace github.com/Caripson/QReady => ..
 
