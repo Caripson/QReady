@@ -312,6 +312,8 @@ body[data-page=home] #exercise{max-width:none}
 .domain-entry input{background:none;border:none;box-shadow:none;padding:9px 14px;outline:none;font-size:1.12rem}
 .domain-entry input::placeholder{color:var(--sub)}
 .domain-entry .btn{flex-shrink:0;min-height:50px;padding:13px 20px;font-size:1rem}
+.domain-entry .github-login{background:#1f2328;color:#fff;background:light-dark(#1f2328,#f6f8fa);color:light-dark(#fff,#15191e);gap:10px}
+.domain-entry .github-login:hover{background:light-dark(#343b43,#e1e6eb)}
 .consent{color:var(--copy);font-size:.92rem;line-height:1.4;margin-top:12px;gap:8px;min-height:29px;width:fit-content;cursor:pointer}
 .consent input{width:17px;height:17px;margin:0}
 .scan-facts{display:block;color:var(--sub);font-size:.84rem;margin-top:4px;line-height:1.5}
@@ -394,7 +396,15 @@ body[data-page=home] #exercise{max-width:none}
  .domain-entry .btn{gap:6px;padding:12px}.consent input{margin-top:1px}.quick-paths{gap:13px}.hero .art img{width:92%}.hero .art{padding-bottom:10px}.hero .over{margin-bottom:12px}.quick-paths a{font-size:.84rem}
 }
 @media(max-width:370px){
- .test-tabs{gap:7px}.test-tabs a,.test-tabs span{font-size:.79rem}.test-tabs svg{display:none}.domain-entry .btn{padding:12px 10px}.domain-entry .btn svg,.quick-paths a:last-child svg{display:none}.quick-paths a{font-size:.79rem}.hero h1,:lang(en) .hero h1{font-size:10vw}.timings div{grid-template-columns:1fr}.metric{padding:12px}
+ .test-tabs{gap:7px}.test-tabs a,.test-tabs span{font-size:.79rem}.test-tabs svg{display:none}.domain-entry .btn{padding:12px 10px}.domain-entry .btn svg:not(.github-mark),.quick-paths a:last-child svg{display:none}.quick-paths a{font-size:.79rem}.hero h1,:lang(en) .hero h1{font-size:10vw}.timings div{grid-template-columns:1fr}.metric{padding:12px}
+}
+@media(max-width:430px){
+ .domain-entry .github-mark{width:19px;height:19px}
+ .domain-entry .github-login{gap:8px}
+}
+@media(max-width:360px){
+ .domain-entry.hosted{flex-direction:column;align-items:stretch}
+ .domain-entry.hosted input{min-height:42px}
 }
 @media print{.reportlinks,.test-tabs,.domain-entry,.scan-facts,.consent{display:none}.diagnostics.panel{overflow:visible}.diag-section{padding:0}.diag-section h3,.diag-heading{break-after:avoid}.chain-item{break-inside:auto}.timings{display:flex}.measurements>div{break-inside:avoid;padding:4px}}
 .handoff{font-size:.96rem}
