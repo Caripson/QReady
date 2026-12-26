@@ -39,7 +39,7 @@ func TestHostedContract(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
-	api, err := New(store, auth, []byte(testKey), []byte("separate-identity-key-for-test-only-000"))
+	api, err := New(store, auth, []byte(testKey), []byte("separate-identity-key-for-test-only-000"), func(path string, until time.Time) (string, error) { return path, nil })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,6 +54,11 @@ func TestHostedContract(t *testing.T) {
 		return func(context.Context) any { dials++; return map[string]string{"scope": "tls"} }, ""
 	}
 	post := func(path, token, body string, want int) map[string]any {
+		if path == "/check" {
+			var data checkRequest
+			_ = json.Unmarshal([]byte(body), &data)
+			path = checkPath(token, data)
+		}
 		r := httptest.NewRequest("POST", path, strings.NewReader(body))
 		r.Header.Set("Origin", Pages)
 		r.Header.Set("Content-Type", "application/json")
@@ -76,7 +81,7 @@ func TestHostedContract(t *testing.T) {
 	}
 	challenge := `{"host":"permitted.example.com","action":"challenge","authorized":true}`
 	verify := func(proof string) string {
-		return fmt.Sprintf(`{"host":"permitted.example.com","action":"verify","authorized":true,"token":%q}`, proof)
+		return fmt.Sprintf(`{"host":"permitted.example.com","authorized":true,"action":"verify","token":%q}`, proof)
 	}
 	post("/check", "", challenge, 401)
 	post("/check", "fake", challenge, 401)
@@ -85,12 +90,25 @@ func TestHostedContract(t *testing.T) {
 		t.Fatal("unauthenticated work")
 	}
 	login := func() string {
-		return post("/session", "", fmt.Sprintf(`{"code":%q,"verifier":%q}`, code, strings.Repeat("X", 43)), 200)["session"].(string)
+		reply := post("/session", "", fmt.Sprintf(`{"code":%q,"verifier":%q}`, code, strings.Repeat("X", 43)), 200)
+		session := reply["session"].(string)
+		if reply["checkURL"] != "/check/"+digest(session) {
+			t.Fatal("unbound challenge URL")
+		}
+		return session
 	}
 	token := login()
 	post("/check", token+"a", challenge, 401)
 	post("/check", token, strings.Replace(challenge, "true", "false", 1), 400)
-	proof := post("/check", token, challenge, 200)["challenge"].(string)
+	link := post("/check", token, challenge, 200)
+	proof := link["challenge"].(string)
+	path := link["verifyURL"].(string)
+	if path != "/check/"+digest(token)+"/"+digest(verify(proof)) {
+		t.Fatal("unbound verification URL")
+	}
+	post(path, token, challenge, 403)
+	post("/check/"+digest(token), token, verify(proof), 403)
+	post(path, token, strings.Replace(verify(proof), "permitted", "other", 1), 403)
 	post("/check", token, strings.Replace(verify(proof), "permitted", "other", 1), 403)
 	user++
 	other := login()
@@ -107,6 +125,9 @@ func TestHostedContract(t *testing.T) {
 		post("/check", token, verify(proof), 200)
 		if i == 0 {
 			post("/check", token, verify(proof), 429)
+			if lookups != 2 || dials != 1 || store.rev != 1 {
+				t.Fatal("replayed link reached the network or consumed another slot")
+			}
 		}
 	}
 	if post("/check", token, challenge, 429)["issue"] != "weekly" || dials != 5 {

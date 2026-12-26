@@ -1,6 +1,6 @@
 import {cancelDkim,dkimAction,updateDkim} from './dkim'
 import {cancelBrowser,inspectBrowser} from './browser'
-import {signOut} from './auth'
+import {clearProof,signOut} from './auth'
 import {cancelHandoff,handoff,receiveHost} from './handoff'
 import {cancelCheck,scan} from './measure'
 import {type Lang,type Page,type Check,base,ui,url,isInteractive,button,icon,checks} from '../shared'
@@ -216,7 +216,7 @@ document.addEventListener('click',async ev=>{
  if(act==='logout'){signOut(state);state.issue='';state.authorized=false;dirty=false;refresh('scan');return}
  if(act==='handoff'){handoff(lang,state,refresh);return}
  if(act==='cancel-scan'){cancelCheck();state.reading=false;refresh('scan');return}
- if(act==='new-challenge'){state.challenge='';state.issue='';refresh('scan');return}
+ if(act==='new-challenge'){clearProof(state);state.issue='';refresh('scan');return}
  if(act==='demo'){load(0);return}
  if(act==='printTemplate'){printPage(true);return}
  if(act==='print'||act==='export'||act==='txt'||act==='sheet'||act==='pdf'){preview(lang,id,state,act);return}
@@ -245,7 +245,7 @@ document.addEventListener('input',ev=>{
  if(el.id==='domain-input'){
  cancelHandoff()
  const challenge=state.challenge
- state.host=el.value;state.issue='';state.challenge='';dirty=false
+ state.host=el.value;state.issue='';clearProof(state);dirty=false
  if(challenge){
  state.authorized=false;refresh()
  const input=document.querySelector<HTMLInputElement>('#domain-input')!

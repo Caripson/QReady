@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net"
@@ -16,7 +18,33 @@ import (
 	"github.com/Caripson/QReady/internal/client"
 )
 
+// SignURL signs a relative CloudFront path for exactly the requested lifetime.
+type SignURL func(string, time.Time) (string, error)
+
+// checkRequest is also the browser wire order used to bind a verification
+// link to one precise payload. Only plain ASCII fields reach the signer.
+type checkRequest struct {
+	Host       string `json:"host"`
+	Authorized bool   `json:"authorized"`
+	Action     string `json:"action"`
+	Token      string `json:"token"`
+}
+
+func digest(value string) string {
+	sum := sha256.Sum256([]byte(value))
+	return hex.EncodeToString(sum[:])
+}
+func checkPath(session string, b checkRequest) string {
+	path := "/check/" + digest(session)
+	if b.Action == "verify" {
+		body, _ := json.Marshal(b)
+		path += "/" + digest(string(body))
+	}
+	return path
+}
+
 type Service struct {
+	links  SignURL
 	quota  Quota
 	github GitHub
 	sign   []byte
@@ -24,11 +52,11 @@ type Service struct {
 	prove  func(context.Context, string, string) (func(context.Context) any, string)
 }
 
-func New(s Store, identity GitHub, sign, key []byte) (*Service, error) {
-	if s == nil || identity.ClientID == "" || identity.Secret == "" || len(sign) < 32 || len(key) < 32 || hmac.Equal(sign, key) {
+func New(s Store, identity GitHub, sign, key []byte, links SignURL) (*Service, error) {
+	if links == nil || s == nil || identity.ClientID == "" || identity.Secret == "" || len(sign) < 32 || len(key) < 32 || hmac.Equal(sign, key) {
 		return nil, errPaused
 	}
-	return &Service{quota: Quota{s, key}, github: identity, sign: sign, clock: time.Now, prove: func(ctx context.Context, h, token string) (func(context.Context) any, string) {
+	return &Service{links: links, quota: Quota{s, key}, github: identity, sign: sign, clock: time.Now, prove: func(ctx context.Context, h, token string) (func(context.Context) any, string) {
 		target, issue := client.Prove(ctx, net.DefaultResolver, h, token)
 		return target.Measure, issue
 	}}, nil
@@ -105,54 +133,63 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		id := s.quota.account(githubID)
-		avail := s.quota.available(ctx, id, "", now)
+		avail := s.quota.available(ctx, id, "", "", now)
 		if avail.Issue != "" {
 			write(429, avail)
 			return
 		}
 		exp := now.Add(life).Unix()
-		write(200, map[string]any{"session": s.session(id, exp), "expires": exp, "remaining": avail.Remaining})
+		session := s.session(id, exp)
+		url, err := s.links(checkPath(session, checkRequest{}), time.Unix(exp, 0))
+		if err != nil || url == "" {
+			fail(503, "paused")
+			return
+		}
+		write(200, map[string]any{"session": session, "checkURL": url, "expires": exp, "remaining": avail.Remaining})
 		return
 	}
-	if r.URL.Path != "/check" {
+	if !strings.HasPrefix(r.URL.Path, "/check/") {
 		fail(404, "blocked")
 		return
 	}
-	id := s.account(r.Header.Get("X-QReady-Session"), now)
+	session := r.Header.Get("X-QReady-Session")
+	id := s.account(session, now)
 	if id == "" {
 		fail(401, "login")
 		return
 	}
-	var b struct {
-		Host       string `json:"host"`
-		Authorized bool   `json:"authorized"`
-		Action     string `json:"action"`
-		Token      string `json:"token"`
-	}
-	if !input(&b) || !b.Authorized || !client.PublicName(b.Host) || (b.Action != "challenge" && b.Action != "verify") {
+	var b checkRequest
+	if !input(&b) || !b.Authorized || !client.PublicName(b.Host) || (b.Action != "challenge" && b.Action != "verify") || (b.Action == "challenge" && b.Token != "") {
 		fail(400, "blocked")
 		return
 	}
+	if r.URL.Path != checkPath(session, b) {
+		fail(403, "blocked")
+		return
+	}
 	host := strings.ToLower(b.Host)
-	avail := s.quota.available(ctx, id, host, now)
+	if b.Action == "verify" && !s.validChallenge(id, host, b.Token, now) {
+		fail(403, "expired")
+		return
+	}
+	avail := s.quota.available(ctx, id, host, b.Token, now)
 	if avail.Issue != "" {
 		write(429, avail)
 		return
 	}
 	if b.Action == "challenge" {
-		if b.Token != "" {
-			fail(400, "blocked")
-			return
-		}
-		expiry := now.Add(proofLife).Unix()
+		sessionEnd, _ := strconv.ParseInt(strings.Split(session, ".")[2], 10, 64)
+		expiry := min(now.Add(proofLife).Unix(), sessionEnd)
 		var nonce [16]byte
 		rand.Read(nonce[:])
 		token := s.challenge(id, host, base64.RawURLEncoding.EncodeToString(nonce[:]), expiry)
-		write(200, map[string]any{"challenge": token, "expires": expiry, "remaining": avail.Remaining})
-		return
-	}
-	if !s.validChallenge(id, host, b.Token, now) {
-		fail(403, "expired")
+		verify := checkRequest{host, true, "verify", token}
+		url, err := s.links(checkPath(session, verify), time.Unix(expiry, 0))
+		if err != nil || url == "" {
+			fail(503, "paused")
+			return
+		}
+		write(200, map[string]any{"challenge": token, "verifyURL": url, "expires": expiry, "remaining": avail.Remaining})
 		return
 	}
 	measure, reason := s.prove(ctx, host, b.Token)

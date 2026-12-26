@@ -30,7 +30,7 @@ export function catalogue(lang:Lang){
  }).join('')}${start?card(lang,'dkim','KeyRound',n.dkim,t('Kontrollera om en RSA- eller Ed25519-nyckel för e-postsignering finns i DNS. Du kan också granska ett offentligt TXT-värde offline.','Check for an RSA or Ed25519 mail signing key in DNS. You can also inspect a public TXT value offline.'),'1 min · DKIM','blue'):''}</div>`).join('')}`
 }
 export function empty(){
- return {dkim:emptyDkim(),browserView:false,offer:undefined as Offer|undefined,session:'',sessionUntil:0,remaining:0,resetAt:0,host:'',authorized:false,challenge:'',expires:0,quick:blank(),step:0,done:false,answers:[] as number[],flags:[] as number[],edits:{} as Edits,day:new Date().toISOString().slice(0,10),report:undefined as Report|undefined,previous:undefined as Report|undefined,issue:'',reading:false,skipped:false,custom:false,info:''}
+ return {dkim:emptyDkim(),browserView:false,offer:undefined as Offer|undefined,session:'',sessionUntil:0,checkURL:'',verifyURL:'',remaining:0,resetAt:0,host:'',authorized:false,challenge:'',expires:0,quick:blank(),step:0,done:false,answers:[] as number[],flags:[] as number[],edits:{} as Edits,day:new Date().toISOString().slice(0,10),report:undefined as Report|undefined,previous:undefined as Report|undefined,issue:'',reading:false,skipped:false,custom:false,info:''}
 }
 export type State=ReturnType<typeof empty>
 export function activeTasks(id:Page,s:State):Task[]{

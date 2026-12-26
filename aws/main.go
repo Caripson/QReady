@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -11,6 +13,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/Caripson/QReady/internal/pilot"
 	"github.com/aws/aws-lambda-go/events"
@@ -91,19 +94,45 @@ var handler = sync.OnceValue(func() http.Handler {
 	if err != nil {
 		return off
 	}
-	store := ledgerStore{s3.NewFromConfig(cfg), bucket}
-	svc, err := pilot.New(store, pilot.GitHub{ClientID: os.Getenv("QREADY_GITHUB_ID"), Secret: os.Getenv("QREADY_GITHUB_SECRET")}, []byte(os.Getenv("QREADY_SESSION_KEY")), []byte(os.Getenv("QREADY_QUOTA_KEY")))
+	links, err := signedLinks(os.Getenv("QREADY_DISTRIBUTION"), os.Getenv("QREADY_KEY_ID"), os.Getenv("QREADY_URL_KEY"))
 	if err != nil {
 		return off
 	}
-	return svc
+	store := ledgerStore{s3.NewFromConfig(cfg), bucket}
+	svc, err := pilot.New(store, pilot.GitHub{ClientID: os.Getenv("QREADY_GITHUB_ID"), Secret: os.Getenv("QREADY_GITHUB_SECRET")}, []byte(os.Getenv("QREADY_SESSION_KEY")), []byte(os.Getenv("QREADY_QUOTA_KEY")), links)
+	if err != nil {
+		return off
+	}
+	return meter(store, svc)
 })
+
+func meter(store pilot.Store, handler http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+		defer cancel()
+		if r.Header.Get("Origin") != pilot.Pages || r.Header.Get("Content-Type") != "application/json" {
+			w.WriteHeader(403)
+			return
+		}
+		if !pilot.Admit(ctx, store, time.Now()) {
+			w.Header().Set("Access-Control-Allow-Origin", pilot.Pages)
+			w.WriteHeader(503)
+			io.WriteString(w, `{"issue":"paused"}`)
+			return
+		}
+		handler.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
 
 // Buffered responses only. No raw event logging, forwarding or retries.
 func invoke(ctx context.Context, e events.LambdaFunctionURLRequest) events.LambdaFunctionURLResponse {
 	headers := map[string]string{"Cache-Control": "no-store", "Content-Type": "application/json", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff"}
 	refused := events.LambdaFunctionURLResponse{StatusCode: 403, Headers: headers, Body: `{"issue":"blocked"}`}
-	if e.RequestContext.HTTP.Method != "POST" || (e.RawPath != "/session" && e.RawPath != "/check") || e.RawQueryString != "" || e.IsBase64Encoded || len(e.Body) == 0 || len(e.Body) > 1024 {
+	if e.RequestContext.HTTP.Method != "POST" || (e.RawPath != "/session" && !checkLink.MatchString(e.RawPath)) || e.RawQueryString != "" || e.IsBase64Encoded || len(e.Body) == 0 || len(e.Body) > 1024 {
+		return refused
+	}
+	sum := sha256.Sum256([]byte(e.Body))
+	if e.Headers["x-amz-content-sha256"] != hex.EncodeToString(sum[:]) {
 		return refused
 	}
 	r, err := http.NewRequestWithContext(ctx, "POST", e.RawPath, strings.NewReader(e.Body))

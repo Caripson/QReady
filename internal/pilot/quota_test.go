@@ -138,3 +138,44 @@ func TestGlobalAndPurge(t *testing.T) {
 		t.Fatal(x)
 	}
 }
+
+func TestGlobalOriginStop(t *testing.T) {
+	ctx := context.Background()
+	s := new(memoryStore)
+	at := baseTime
+	if !Admit(ctx, s, at) {
+		t.Fatal("first")
+	}
+	l, v, _ := s.Load(ctx)
+	if l.DayRequests != 1 || l.MonthRequests != 1 || l.MonthCount != 0 || len(l.Entries) != 0 {
+		t.Fatal("request stored identity or consumed a test")
+	}
+	l.DayRequests = requestsPerDay - 1
+	if s.Replace(ctx, l, v) != nil || !Admit(ctx, s, at) || Admit(ctx, s, at) {
+		t.Fatal("daily request ceiling")
+	}
+	tomorrow := at.Add(24 * time.Hour)
+	if !Admit(ctx, s, tomorrow) {
+		t.Fatal("day rollover")
+	}
+	l, v, _ = s.Load(ctx)
+	if l.DayRequests != 1 || l.MonthRequests != 3 {
+		t.Fatal("incorrect rollover")
+	}
+	l.MonthRequests = requestsPerMonth
+	if s.Replace(ctx, l, v) != nil || Admit(ctx, s, tomorrow) || Admit(ctx, s, tomorrow.Add(24*time.Hour)) {
+		t.Fatal("monthly request ceiling")
+	}
+	if !Admit(ctx, s, at.Add(7*24*time.Hour)) {
+		t.Fatal("month rollover")
+	}
+	l, v, _ = s.Load(ctx)
+	l.Stopped = true
+	if s.Replace(ctx, l, v) != nil || Admit(ctx, s, at.Add(8*24*time.Hour)) {
+		t.Fatal("manual stop failed")
+	}
+	s.down = true
+	if Admit(ctx, s, at) {
+		t.Fatal("missing ledger accepted")
+	}
+}

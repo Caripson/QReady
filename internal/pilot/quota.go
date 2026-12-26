@@ -7,16 +7,19 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"slices"
 	"strconv"
 	"time"
 )
 
 const (
-	weeklyMax    = 5
-	weeklyWindow = 7 * 24 * time.Hour
-	dailyMax     = 100
-	monthlyMax   = 2000
-	domainMax    = 10
+	weeklyMax        = 5
+	weeklyWindow     = 7 * 24 * time.Hour
+	dailyMax         = 100
+	monthlyMax       = 2000
+	domainMax        = 10
+	requestsPerDay   = 1000
+	requestsPerMonth = 15000
 )
 
 var (
@@ -34,14 +37,16 @@ type Store interface {
 var Conflict = errConflict
 
 type Ledger struct {
-	Version    int     `json:"version"`
-	Day        string  `json:"day"`
-	Month      string  `json:"month"`
-	DayCount   int     `json:"dayCount"`
-	MonthCount int     `json:"monthCount"`
-	Last       int64   `json:"last"`
-	Stopped    bool    `json:"stopped"`
-	Entries    []entry `json:"entries"`
+	Version       int     `json:"version"`
+	Day           string  `json:"day"`
+	Month         string  `json:"month"`
+	DayCount      int     `json:"dayCount"`
+	DayRequests   int     `json:"dayRequests"`
+	MonthRequests int     `json:"monthRequests"`
+	MonthCount    int     `json:"monthCount"`
+	Last          int64   `json:"last"`
+	Stopped       bool    `json:"stopped"`
+	Entries       []entry `json:"entries"`
 }
 type entry struct {
 	At     int64  `json:"at"`
@@ -75,16 +80,18 @@ func (q Quota) account(id int64) string {
 }
 func (q Quota) calculate(l *Ledger, account, domain, nonce string, now time.Time) Result {
 	t := now.UTC()
-	if l.Stopped || l.Version != 1 || l.Last > t.Unix() || len(l.Entries) > dailyMax*8 || l.MonthCount < 0 || l.DayCount < 0 {
+	if l.Stopped || l.Version != 1 || l.Last > t.Unix() || len(l.Entries) > dailyMax*8 || l.MonthCount < 0 || l.DayCount < 0 || l.MonthRequests < 0 || l.DayRequests < 0 {
 		return Result{Issue: "paused"}
 	}
 	if d := t.Format(time.DateOnly); l.Day != d {
 		l.Day = d
 		l.DayCount = 0
+		l.DayRequests = 0
 	}
 	if m := t.Format("2006-01"); l.Month != m {
 		l.Month = m
 		l.MonthCount = 0
+		l.MonthRequests = 0
 	}
 	keep := l.Entries[:0]
 	var reset int64
@@ -132,6 +139,28 @@ func (q Quota) calculate(l *Ledger, account, domain, nonce string, now time.Time
 	return Result{Remaining: weeklyMax - used - 1}
 }
 
+// Admit counts all accepted Lambda requests, including unsuccessful logins
+// and proofs. This independent global stop is applied before GitHub or DNS.
+// Rejections can still cost a Lambda invocation and one S3 read.
+func Admit(ctx context.Context, store Store, now time.Time) bool {
+	if store == nil || ctx.Err() != nil {
+		return false
+	}
+	l, rev, err := store.Load(ctx)
+	if err != nil || rev == "" {
+		return false
+	}
+	if (Quota{}).calculate(&l, "", "", "", now).Issue != "" || l.DayRequests >= requestsPerDay || l.MonthRequests >= requestsPerMonth {
+		return false
+	}
+	l.DayRequests++
+	l.MonthRequests++
+	l.Last = now.UTC().Unix()
+	// A conflicting writer is unusual with concurrency one. Do not retry
+	// authentication or a cost reservation when the outcome is uncertain.
+	return store.Replace(ctx, l, rev) == nil
+}
+
 // Reserve once after proof and before dialing. Never refund a network failure.
 // Exactly seven 24-hour days elapse before a consumed slot becomes available.
 func (q Quota) take(ctx context.Context, id, host, challenge string, t time.Time) Result {
@@ -162,7 +191,7 @@ func (q Quota) take(ctx context.Context, id, host, challenge string, t time.Time
 	}
 	return Result{Issue: "paused"}
 }
-func (q Quota) available(ctx context.Context, id, host string, t time.Time) Result {
+func (q Quota) available(ctx context.Context, id, host, challenge string, t time.Time) Result {
 	if id == "" {
 		return Result{Issue: "login"}
 	}
@@ -170,5 +199,12 @@ func (q Quota) available(ctx context.Context, id, host string, t time.Time) Resu
 	if err != nil || version == "" {
 		return Result{Issue: "paused"}
 	}
-	return q.calculate(&l, id, tag(q.key, "domain", host), "", t)
+	// Use a disposable snapshot. A consumed proof must be rejected before
+	// even a repeat DNS lookup. The conditional write in take is authoritative.
+	l.Entries = slices.Clone(l.Entries)
+	nonce := ""
+	if challenge != "" {
+		nonce = tag(q.key, "nonce", challenge)
+	}
+	return q.calculate(&l, id, tag(q.key, "domain", host), nonce, t)
 }
