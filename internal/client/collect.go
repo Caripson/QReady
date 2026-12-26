@@ -82,10 +82,8 @@ func filteredMetadata(data []byte, at string) (report, error) {
 				return report{}, errInput
 			}
 			value := "unknown"
-			for _, rule := range rules.Rules {
-				if rule.Use == x.Use && slices.Contains(rule.Values, x.Algorithm) {
-					value = x.Algorithm
-				}
+			if isKnown(x.Use, x.Algorithm) {
+				value = x.Algorithm
 			}
 			id := fmt.Sprintf("%s-%d", []string{"ssh", "vpn"}[i], j+1)
 			obs = append(obs, observation{"A", id, "configuration", x.Use, value, at, ""})
@@ -201,13 +199,18 @@ func connect(ctx context.Context, address string, cfg *tls.Config) report {
 	case tls.CurveP521:
 		group = "P-521"
 	}
-	reason := ""
 	if s.CurveID == 0 {
 		group = ""
+	}
+	return collectedTLS(c, group, at)
+}
+func collectedTLS(c client, group, at string) report {
+	reason := ""
+	if group == "" {
 		reason = "unmeasured"
 	}
 	obs := []observation{{"A", "tls-group", "session", "agreement", group, at, reason}, {"A", "tls-signature", "certificate", "signature", c.Signature, at, ""}}
-	cipher := tls.CipherSuiteName(s.CipherSuite)
+	cipher := c.Handshake.Cipher
 	for _, x := range []string{"AES_128_GCM", "AES_256_GCM", "CHACHA20_POLY1305"} {
 		if strings.Contains(cipher, x) {
 			obs = append(obs, observation{"A", "session-cipher", "session", "symmetric", strings.ReplaceAll(x, "_", "-"), at, ""})

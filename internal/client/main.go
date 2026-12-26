@@ -58,12 +58,24 @@ func Run(args []string) int {
 		return 2
 	}
 	lang = language(locale)
-	if mode == "serve" {
-		return serve(lang, *port)
-	}
 	invalid := func() int {
 		fmt.Fprintln(os.Stderr, lang.t("Ogiltigt val eller underlag. Läs hjälpen och kontrollera omfattning och tillstånd.", "Invalid choice or input. See help and verify scope and permission."))
 		return 2
+	}
+	allowed := map[string]string{
+		"serve": "port", "doctor": "out", "preview": "host file out", "demo": "out cbom", "report": "file out confirm cbom", "inventory": "file out confirm cbom", "tls": "host out authorized confirm cbom",
+	}
+	conflict := false
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name != "lang" && !strings.Contains(" "+allowed[mode]+" ", " "+f.Name+" ") {
+			conflict = true
+		}
+	})
+	if conflict {
+		return invalid()
+	}
+	if mode == "serve" {
+		return serve(lang, *port)
 	}
 	if mode == "help" || mode == "--help" || mode == "-h" {
 		usage(lang)

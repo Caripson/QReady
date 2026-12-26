@@ -10,7 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -172,8 +172,6 @@ func writeResults(out string, r report, l language, withBom bool) error {
 	return nil
 }
 
-var ordinary = regexp.MustCompile(`^[a-zA-Z0-9._+ /-]{0,64}$`)
-
 // Re-open a local report only if recomputation exactly reproduces it.
 func readReport(file string) (report, error) {
 	s, err := os.Lstat(file)
@@ -185,24 +183,24 @@ func readReport(file string) (report, error) {
 		return report{}, errInput
 	}
 	defer f.Close()
-	dec := json.NewDecoder(io.LimitReader(f, 5242881))
+	st, err := f.Stat()
+	if err != nil || !os.SameFile(s, st) || !st.Mode().IsRegular() || st.Size() > 5242880 {
+		return report{}, errInput
+	}
+	data, err := io.ReadAll(io.LimitReader(f, 5242881))
+	if err != nil || len(data) > 5242880 {
+		return report{}, errInput
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	var r report
 	if dec.Decode(&r) != nil || dec.Decode(&struct{}{}) != io.EOF || len(r.Observations) < 1 || len(r.Observations) > 512 {
 		return report{}, errInput
 	}
-	if _, err = time.Parse(time.RFC3339, r.AssessedAt); err != nil {
+	if !validEvidence(r) {
 		return report{}, errInput
 	}
-	if r.Scope == "demo" && !reflect.DeepEqual(r, demo()) {
-		return report{}, errInput
-	}
-	for _, o := range r.Observations {
-		if o.Asset != "A" || !ordinary.MatchString(o.Value) || !ordinary.MatchString(o.Control) || !ordinary.MatchString(o.Use) || !ordinary.MatchString(o.Source) {
-			return report{}, errInput
-		}
-	}
-	candidate := build(r.Observations, r.AssessedAt, r.Scope, r.Client, r.Excluded...)
+	candidate := build(slices.Clone(r.Observations), r.AssessedAt, r.Scope, r.Client, r.Excluded...)
 	if !reflect.DeepEqual(candidate, r) {
 		return report{}, errInput
 	}
