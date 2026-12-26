@@ -1,1 +1,37 @@
-{"tag":"","source":"","publishedAt":"","assets":[]}
+{
+  "tag": "v0.1.0",
+  "source": "6c8ffe85771b56cd01a12a299ca6411eecd25284",
+  "publishedAt": "2026-12-26T21:15:40Z",
+  "assets": [
+    {
+      "name": "QReady-0.1.0-linux-amd64.tar.gz",
+      "size": 7351083,
+      "sha256": "f2c39e15ccbc418a7b649ac3513f50effe031f98fbd78d87ebbb713514ceef4d"
+    },
+    {
+      "name": "QReady-0.1.0-linux-arm64.tar.gz",
+      "size": 6995849,
+      "sha256": "61e80d210cf091f381ba6aeaa27711b9ed9791ee8f1ae1bf64aa8b0c06d753f6"
+    },
+    {
+      "name": "QReady-0.1.0-macos-amd64.zip",
+      "size": 7418535,
+      "sha256": "993d0c9cc3148ac420c11ced4a0e85f964a4d8bb2043d74c6dcc146022ac4b50"
+    },
+    {
+      "name": "QReady-0.1.0-macos-arm64.zip",
+      "size": 7195004,
+      "sha256": "61a1c8f2071068a62cb458537787093706c4df6844f64530b049c54b3a40e003"
+    },
+    {
+      "name": "QReady-0.1.0-windows-amd64.zip",
+      "size": 7456689,
+      "sha256": "fa94137baa315ed0aac804fb9722a323c6e83dcad5a3d540c0967cecaf3e0c72"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 483,
+      "sha256": "910705bf8abe0350a93213b0ca4c4db55ca996948d8929205354d3db3dbad8cb"
+    }
+  ]
+}

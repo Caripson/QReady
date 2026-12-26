@@ -35,7 +35,8 @@ for(const w of [400,700])cpSync('node_modules/@fontsource/dm-sans/files/dm-sans-
 write(dir+'/qready.svg',brandMark)
 await build({entryPoints:['site/assets/main.ts','site/assets/site.css'],bundle:true,external:['*.woff2'],format:'esm',splitting:true,chunkNames:'module-[hash]',outdir:dir,target:'es2022',minify:true,legalComments:'none'})
 await build({entryPoints:['site/assets/worker.ts'],bundle:true,outdir:dir,format:'iife',target:'es2022',minify:true,legalComments:'none',loader:{'.pem':'text'}})
-if(service.endpoint){
+// Publish the inert, no-index OAuth return page independently of the AWS switch.
+{
  await build({entryPoints:['site/assets/callback.ts'],bundle:true,outdir:dir,format:'iife',target:'es2022',minify:true})
  write(out+'auth/index.html',`<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; base-uri 'none'; form-action 'none'"><title>GitHub · QReady</title><script src="${base}assets/callback.js" defer></script></head><body><main><h1>GitHub · QReady</h1><p>Du kan stänga det här fönstret.</p><p lang="en">You can close this window.</p></main></body></html>`)
 }

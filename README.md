@@ -24,6 +24,8 @@ QReady helps you identify data that needs long-term protection, review the evide
 
 ## Run locally · Kör lokalt
 
+[Download 0.1.0](https://github.com/Caripson/QReady/releases/tag/v0.1.0) · [Build and platform evidence](docs/verification.md)
+
 Use the [platform guides](https://caripson.github.io/QReady/en/tools/) or [guiderna på svenska](https://caripson.github.io/QReady/sv/verktyg/). Only use archives linked to a tested version. Verify the SHA-256 digest and GitHub build attestation. Respect your device’s application policy.
 
 For a development checkout use Node.js 22.17 or newer, npm, Go 1.26.12 and Python 3.12+ for packaging. No AWS credentials or GitHub token are needed. The first dependency installation and browser download require network access.
