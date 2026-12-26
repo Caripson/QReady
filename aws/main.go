@@ -81,16 +81,28 @@ func (s ledgerStore) Replace(ctx context.Context, l pilot.Ledger, revision strin
 	return stopped
 }
 
+var ledger = sync.OnceValues(func() (ledgerStore, error) {
+	bucket := os.Getenv("QREADY_QUOTA_BUCKET")
+	if os.Getenv("AWS_REGION") != region || bucket == "" {
+		return ledgerStore{}, stopped
+	}
+	cfg, err := config.LoadDefaultConfig(context.Background(), config.WithRegion(region), config.WithRetryMaxAttempts(1))
+	if err != nil {
+		return ledgerStore{}, stopped
+	}
+	return ledgerStore{s3.NewFromConfig(cfg), bucket}, nil
+})
+
 var handler = sync.OnceValue(func() http.Handler {
 	off := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", pilot.Pages)
 		w.WriteHeader(503)
 		io.WriteString(w, `{"issue":"paused"}`)
 	})
-	bucket := os.Getenv("QREADY_QUOTA_BUCKET")
-	if os.Getenv("QREADY_PILOT") != "enabled" || os.Getenv("AWS_REGION") != region || bucket == "" {
+	if os.Getenv("QREADY_PILOT") != "enabled" {
 		return off
 	}
-	cfg, err := config.LoadDefaultConfig(context.Background(), config.WithRegion(region), config.WithRetryMaxAttempts(1))
+	store, err := ledger()
 	if err != nil {
 		return off
 	}
@@ -98,7 +110,6 @@ var handler = sync.OnceValue(func() http.Handler {
 	if err != nil {
 		return off
 	}
-	store := ledgerStore{s3.NewFromConfig(cfg), bucket}
 	svc, err := pilot.New(store, pilot.GitHub{ClientID: os.Getenv("QREADY_GITHUB_ID"), Secret: os.Getenv("QREADY_GITHUB_SECRET")}, []byte(os.Getenv("QREADY_SESSION_KEY")), []byte(os.Getenv("QREADY_QUOTA_KEY")), links)
 	if err != nil {
 		return off
@@ -155,7 +166,52 @@ func invoke(ctx context.Context, e events.LambdaFunctionURLRequest) events.Lambd
 	}
 	return events.LambdaFunctionURLResponse{StatusCode: w.Code, Headers: headers, Body: w.Body.String()}
 }
-func handle(ctx context.Context, e events.LambdaFunctionURLRequest) (events.LambdaFunctionURLResponse, error) {
-	return invoke(ctx, e), nil
+
+// SNS delivers its own envelope. A public POST body, even if it looks
+// identical to an SNS payload, remains a string inside the URL event.
+type event struct {
+	events.LambdaFunctionURLRequest
+	Records []events.SNSEventRecord `json:"Records"`
+}
+
+func (e event) stopSignal(topic string) bool {
+	if topic == "" || e.RawPath != "" || len(e.Records) != 1 {
+		return false
+	}
+	r := e.Records[0]
+	return r.EventSource == "aws:sns" && r.SNS.Type == "Notification" && r.SNS.TopicArn == topic
+}
+
+// A stop can never reset usage counters or reopen the service. In
+// particular, the function needs no IAM permission to administer Lambda.
+func pause(ctx context.Context, store pilot.Store) error {
+	for range 3 {
+		record, revision, err := store.Load(ctx)
+		if err != nil {
+			return stopped
+		}
+		if record.Stopped {
+			return nil
+		}
+		record.Stopped = true
+		err = store.Replace(ctx, record, revision)
+		if err == nil {
+			return nil
+		}
+		if !errors.Is(err, pilot.Conflict) {
+			break
+		}
+	}
+	return stopped
+}
+func handle(ctx context.Context, e event) (events.LambdaFunctionURLResponse, error) {
+	if e.stopSignal(os.Getenv("QREADY_STOP_TOPIC")) {
+		store, err := ledger()
+		if err != nil {
+			return events.LambdaFunctionURLResponse{}, stopped
+		}
+		return events.LambdaFunctionURLResponse{StatusCode: 204}, pause(ctx, store)
+	}
+	return invoke(ctx, e.LambdaFunctionURLRequest), nil
 }
 func main() { lambda.Start(handle) }

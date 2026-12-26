@@ -315,6 +315,8 @@ body[data-page=home] #exercise{max-width:none}
 .consent{color:var(--copy);font-size:.92rem;line-height:1.4;margin-top:12px;gap:8px;min-height:29px;width:fit-content;cursor:pointer}
 .consent input{width:17px;height:17px;margin:0}
 .scan-facts{display:block;color:var(--sub);font-size:.84rem;margin-top:4px;line-height:1.5}
+.local-choice{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:.89rem}
+.local-choice .btn{font-size:inherit;padding-inline:0}
 .scan-facts svg{margin-right:5px;vertical-align:-2px}
 .quick-paths{gap:23px;margin-top:13px;flex-wrap:wrap}
 .quick-paths a{font-size:.95rem;min-height:42px}

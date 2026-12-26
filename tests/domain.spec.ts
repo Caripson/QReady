@@ -91,7 +91,7 @@ test('QR-38 local handoff confirms on the trusted page, without DNS names in req
  })
  await page.goto('https://caripson.github.io/QReady/sv/')
  await page.locator('#domain-input').fill(domain)
- await page.locator('[data-action=scan]').click()
+ if(!await page.locator('[data-action=handoff]').count())await page.locator('[data-action=scan]').click()
  const pending=context.waitForEvent('page')
  await page.getByRole('button',{name:'Öppna lokal klient'}).click()
  const local=await pending

@@ -13,4 +13,15 @@ The preview covers the local clients and Pages. The separate hosted measurement 
 | Windows | Windows Server 2025 x64 and PowerShell 7. Physical Windows 11 remains open. |
 | Files | The five archives and SHA256SUMS passed GitHub provenance verification for the source revision and clients.yml. Public downloads matched all six verified files byte for byte and matched GitHub’s reported SHA-256 values. |
 
+## Public web preview
+
+The [Pages deployment of e8e696d](https://github.com/Caripson/QReady/actions/runs/52011406365) passed [90 browser tests](https://github.com/Caripson/QReady/actions/runs/52010864980). A live check on 26 December 2026 verified the 71 sitemap pages, reciprocal guides and download digests, example files, static assets and custom 404.
+
+Mobile Lighthouse on that deployment, three runs per language, median values. These lab measurements describe a single setup. Field results depend on the device, network and edge location.
+
+| Language | Performance | Accessibility | Best practices | SEO | Largest contentful paint | Layout shift |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Swedish | 99 | 100 | 100 | 100 | 2.0 s | 0.037 |
+| English | 99 | 100 | 100 | 100 | 1.9 s | 0.037 |
+
 This release has no Apple notarisation or Windows Authenticode signature. Do not bypass system policy. Keep the [independent user and accessibility trials](testing.md) open until completed. The [release procedure](release.md) covers corrections and rollback. The original verified Pages deployment was [7bf954c](https://github.com/Caripson/QReady/actions/runs/52006374495).

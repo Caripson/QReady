@@ -12,7 +12,9 @@ export function cancelHandoff(){cleanup()}
 export function handoff(lang:Lang,state:State,refresh:()=>void){
  cleanup()
  const host=normalizeHost(state.host)
- if(isLocal()||location.origin!==pagesOrigin||!host)return
+ if(isLocal()||location.origin!==pagesOrigin||state.reading)return
+ if(!host){state.issue='blocked';refresh();document.getElementById('domain-input')?.focus();return}
+ state.issue='local'
  const client=window.open(localOrigin+url(lang,'home')+'?handoff=1','_blank')
  if(!client){state.issue='popup';refresh();return}
  const listener=(e:MessageEvent)=>{

@@ -5,14 +5,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"testing"
+	"time"
+
 	"github.com/Caripson/QReady/internal/pilot"
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
-	"io"
-	"testing"
 )
 
 type mock struct{ data []byte }
@@ -76,5 +78,33 @@ func TestClosedAndConditional(t *testing.T) {
 	}
 	if _, rev, err := store.Load(ctx); err != nil || rev != "a" {
 		t.Fatal("not loaded")
+	}
+}
+
+func TestBudgetSignal(t *testing.T) {
+	topic := "arn:aws:sns:us-east-1:000000000000:example"
+	signal := event{Records: []events.SNSEventRecord{{EventSource: "aws:sns", SNS: events.SNSEntity{TopicArn: topic, Type: "Notification"}}}}
+	if !signal.stopSignal(topic) || signal.stopSignal("") || signal.stopSignal(topic+"x") {
+		t.Fatal("untrusted stop")
+	}
+	raw, _ := json.Marshal(signal)
+	public := event{LambdaFunctionURLRequest: events.LambdaFunctionURLRequest{RawPath: "/session", Body: string(raw)}}
+	if public.stopSignal(topic) {
+		t.Fatal("public request can trigger stop")
+	}
+	store := ledgerStore{&mock{}, "test"}
+	ctx := context.Background()
+	if pause(ctx, store) == nil {
+		t.Fatal("no ledger")
+	}
+	if err := store.Replace(ctx, pilot.Ledger{Version: 1, MonthCount: 3, MonthRequests: 13}, "a"); err != nil {
+		t.Fatal(err)
+	}
+	if pause(ctx, store) != nil || pause(ctx, store) != nil {
+		t.Fatal("repeated stop")
+	}
+	rec, _, err := store.Load(ctx)
+	if err != nil || !rec.Stopped || rec.MonthCount != 3 || rec.MonthRequests != 13 || pilot.Admit(ctx, store, time.Now()) {
+		t.Fatal("overrode usage or failed to stop")
 	}
 }

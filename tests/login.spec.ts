@@ -75,7 +75,7 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
         await route.fulfill({ contentType: 'application/javascript', body: script })
       } else if (u.pathname.endsWith('sv/')) {
         const html = readFileSync(resolve(dist, 'sv/index.html'), 'utf8').replace(
-          "connect-src 'self' ",
+          /connect-src 'self' [^;]*/,
           "connect-src 'self' " + endpoint,
         )
         await route.fulfill({ contentType: 'text/html', body: html })
