@@ -29,4 +29,5 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sso v1.41.3 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.3 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.57.3 // indirect
+	golang.org/x/crypto v0.62.0 // indirect
 )

@@ -233,7 +233,7 @@
           "properties": {
             "cipher": {
               "type": "string",
-              "pattern": "^TLS_(ECDHE_(ECDSA|RSA)_)?(AES_(128|256)_GCM_SHA(256|384)|CHACHA20_POLY1305_SHA256|AES_(128|256)_CBC_SHA(256)?)$"
+              "pattern": "^TLS_(ECDHE_(ECDSA|RSA)_WITH_)?(AES_128_GCM_SHA256|AES_256_GCM_SHA384|CHACHA20_POLY1305_SHA256|AES_(128|256)_CBC_SHA(256)?)$"
             },
             "alpn": {
               "enum": [
@@ -310,6 +310,161 @@
             "blocked",
             "busy"
           ]
+        },
+        "advanced": {
+          "type": "object",
+          "properties": {
+            "profiles": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "enum": [
+                      "default",
+                      "X25519MLKEM768",
+                      "SecP256r1MLKEM768",
+                      "SecP384r1MLKEM1024",
+                      "classic13",
+                      "classic12"
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "alert",
+                      "certificate",
+                      "timeout",
+                      "failed",
+                      "skipped"
+                    ]
+                  },
+                  "protocol": {
+                    "enum": [
+                      "",
+                      "TLS 1.2",
+                      "TLS 1.3"
+                    ]
+                  },
+                  "group": {
+                    "enum": [
+                      "",
+                      "X25519MLKEM768",
+                      "SecP256r1MLKEM768",
+                      "SecP384r1MLKEM1024",
+                      "X25519",
+                      "P-256",
+                      "P-384",
+                      "P-521"
+                    ]
+                  },
+                  "cipher": {
+                    "anyOf": [
+                      {
+                        "const": ""
+                      },
+                      {
+                        "$ref": "#/properties/client/properties/handshake/properties/cipher"
+                      }
+                    ]
+                  },
+                  "alpn": {
+                    "$ref": "#/properties/client/properties/handshake/properties/alpn"
+                  },
+                  "certificate": {
+                    "enum": [
+                      "",
+                      "same",
+                      "different"
+                    ]
+                  },
+                  "retry": {
+                    "type": "boolean"
+                  },
+                  "sent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 16777216
+                  },
+                  "received": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 16777216
+                  },
+                  "ms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 200000
+                  }
+                },
+                "required": [
+                  "id",
+                  "status",
+                  "protocol",
+                  "group",
+                  "cipher",
+                  "alpn",
+                  "certificate",
+                  "retry",
+                  "sent",
+                  "received",
+                  "ms"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 6,
+              "maxItems": 6
+            },
+            "nameMatch": {
+              "enum": [
+                "exact",
+                "wildcard",
+                "other"
+              ]
+            },
+            "certificateBytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16777216
+            },
+            "ordered": {
+              "type": "boolean"
+            },
+            "anchorSent": {
+              "type": "boolean"
+            },
+            "extra": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200000
+            },
+            "missing": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 13
+            },
+            "ocsp": {
+              "enum": [
+                "absent",
+                "good",
+                "revoked",
+                "unknown",
+                "invalid",
+                "stale"
+              ]
+            }
+          },
+          "required": [
+            "profiles",
+            "nameMatch",
+            "certificateBytes",
+            "ordered",
+            "anchorSent",
+            "extra",
+            "missing",
+            "ocsp"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

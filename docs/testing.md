@@ -20,7 +20,7 @@ This repository is a preview. Record the revision, operating system, architectur
 - Ask three technical users to verify, run and remove a client on their own test machines. Include a physical Windows 11 machine with PowerShell 7. Check blocked execution without lowering protections.
 - Manually check VoiceOver, NVDA, current Safari and Edge, keyboard, 200% zoom, reduced motion, colour-independent meaning and print output. Automated checks alone cannot close this review.
 - Confirm GitHub delivery and rollback. Close blocking issues and repeat failed tasks before a 1.0 decision. Record aggregate results without personal details.
-- For the hosted pilot, repeat a real GitHub sign-in and DNS proof on a domain you administer. Confirm the result and count, remove the TXT record and review the [separate operating limits](../aws/README.md). Never exercise the public endpoint for load tests.
+- For the hosted pilot, check a basic TLS run on your own domain. Confirm it consumes one slot and grants no DNS permission. Select advanced mode and repeat a real GitHub sign-in and DNS proof on a domain you administer. Check that the TXT value survives signing out before publication. Confirm the result and count, remove the TXT record, retest the same hostname with the same account, and review the [separate operating limits](../aws/README.md). Never exercise the public endpoint for load tests.
 
 ## Pilot på svenska
 

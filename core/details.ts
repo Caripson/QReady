@@ -12,3 +12,28 @@ export function validity(c:Pick<ChainItem,'notAfter'|'notBefore'>,at:string){
  const state=now<start?'future':end<now?'expired':days<=30?'renew':'current'
  return {days,state}
 }
+
+export const profileIds = ['default','X25519MLKEM768','SecP256r1MLKEM768','SecP384r1MLKEM1024','classic13','classic12'] as const
+export type Profile = {
+ id: typeof profileIds[number]
+ status: 'ok'|'alert'|'timeout'|'certificate'|'failed'|'skipped'
+ protocol: ''|'TLS 1.2'|'TLS 1.3'
+ group: string
+ cipher: string
+ alpn: ''|'h2'|'http/1.1'
+ certificate: ''|'same'|'different'
+ retry:boolean
+ sent:number
+ received:number
+ ms:number
+}
+export type Advanced = {
+ profiles: Profile[]
+ nameMatch:'exact'|'wildcard'|'other'
+ certificateBytes:number
+ ordered:boolean
+ anchorSent:boolean
+ extra:number
+ missing:number
+ ocsp:'absent'|'good'|'revoked'|'unknown'|'invalid'|'stale'
+}

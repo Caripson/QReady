@@ -19,6 +19,8 @@ export function signedIn(s: State) {
   return !!s.session && !!s.checkURL && s.sessionUntil > clock()
 }
 export function clearProof(s: State) {
+  s.record = ''
+  s.recordExpires = 0
   s.challenge = ''
   s.expires = 0
   s.verifyURL = ''
@@ -26,6 +28,7 @@ export function clearProof(s: State) {
 export function signOut(s: State) {
   s.session = ''
   s.sessionUntil = 0
+  s.verifiedUntil = 0
   s.checkURL = ''
   s.remaining = 0
   s.resetAt = 0
@@ -66,16 +69,17 @@ export async function validLink(raw: unknown, session: string, expiry: number, p
     return false
   return u.pathname === '/check/' + (await sha(session)) + (payload ? '/' + (await sha(payload)) : '')
 }
-export const proofBody = (host: string, token: string) => ({
+export const proofBody = (host: string, token: string, mode: State['mode']) => ({
   host,
   authorized: true,
   action: token ? 'verify' : 'challenge',
   token,
+  mode,
 })
 export async function postOnline(s: State, signal: AbortSignal) {
   const verify = !!s.challenge,
     link = verify ? s.verifyURL : s.checkURL
-  const data = JSON.stringify(proofBody(s.host, s.challenge))
+  const data = JSON.stringify(proofBody(s.host, s.challenge, s.mode))
   if (!signedIn(s)) throw Error('login')
   if (!(await validLink(link, s.session, verify ? s.expires : s.sessionUntil, verify ? data : '')))
     throw Error(verify ? 'expired' : 'login')

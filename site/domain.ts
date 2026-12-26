@@ -24,9 +24,10 @@ export function domainIntro(lang:Lang,s:State){
  const login=remote&&!signedIn(s)
  const action=login
   ? githubMark+t('Logga in med GitHub','Sign in with GitHub')
-  : (s.challenge?t('Verifiera och testa','Verify and test'):remote?t('Skapa DNS-bevis','Get DNS record'):local?t('Testa domän','Test domain'):t('Fortsätt','Continue'))+icon('ArrowRight',18)
+  : (s.record?t('Verifiera och testa','Verify and test'):remote||local?t('Testa domän','Test domain'):t('Fortsätt','Continue'))+icon('ArrowRight',18)
  const flow=remote?t('AWS · USA','AWS · USA'):local?t('Lokal klient','Local client'):t('Lokal klient krävs','Local client required')
- const tip=remote?t('Du behöver lägga till en TXT-post i DNS. När testet startar sparar vi ett kodat konto-ID för att begränsa dig till 5 tester på 7 dygn. GitHub kan sätta kakor vid inloggning.','You need to add a DNS TXT record. When a test starts, we store a coded account ID to limit each account to 5 tests in 7 days. GitHub may set cookies at sign-in.'):local?t('Klienten gör ett DNS-uppslag och en TLS-anslutning på port 443.','The client makes one DNS lookup and a TLS connection on port 443.'):t('Domänen skickas inte till GitHub.','The domain is never sent to GitHub.')
+ const deep=remote&&s.mode==='advanced'
+ const tip=remote?t('5 tester per konto på 7 dygn. Vi sparar kodade värden för konto och domän. GitHub kan sätta kakor vid inloggning.','5 tests per account in 7 days. We store coded account and domain details. GitHub may set cookies at sign-in.'):local?t('Klienten gör ett DNS-uppslag och en TLS-anslutning på port 443.','The client makes one DNS lookup and a TLS connection on port 443.'):t('Domänen skickas inte till GitHub.','The domain is never sent to GitHub.')
  return `<section class="hero"><div class="wrap split hero-in">
  <div class="hero-copy"><div class="over">${t('Kvantberedskap · TLS','Quantum readiness · TLS')}</div>
  <h1>${s.browserView?t('Vad stöder <em>din webbläsare?</em>','What does <em>your browser offer?</em>'):t('Hur kvantredo är <em>din domän?</em>','Is your domain <em>quantum ready?</em>')}</h1>
@@ -36,17 +37,44 @@ export function domainIntro(lang:Lang,s:State){
  ${button('browser-view',icon('Monitor',17)+t('Webbläsare','Browser'),'tab js',`aria-pressed="${s.browserView}"`)}
  ${link('dkim',icon('KeyRound',17)+'DKIM')}${link('t1',icon('FileCheck2',17)+t('Certifikat','Certificate'))}${link('t2',icon('FolderOpen',17)+t('Rapport','Report'))}</div>
  ${s.browserView?browserPanel(lang,s):`
+ ${remote?`<div class="test-modes" role="radiogroup" aria-label="${t('Välj TLS-test','Choose a TLS test')}">
+ <label><input id="mode-basic" type="radio" name="check-mode" value="basic" ${!deep?'checked':''} ${s.reading?'disabled':''}><span>${t('Grundtest','Basic test')}<small>${t('1 profil · Utan TXT','1 profile · No TXT')}</small></span></label>
+ <label><input id="mode-advanced" type="radio" name="check-mode" value="advanced" ${deep?'checked':''} ${s.reading?'disabled':''}><span>${t('Fördjupat test','Advanced test')}<small>${t('6 profiler · DNS TXT','6 profiles · DNS TXT')}</small></span></label>
+ </div>${deep?`<p class="mode-detail">${t('Jämför tre hybridgrupper med klassisk TLS 1.3, TLS 1.2 och standardklienten. Du har sju dygn på dig att verifiera domänen med en TXT-post.','Compare three hybrid groups with traditional TLS 1.3, TLS 1.2 and the default client. You have seven days to verify your domain with a TXT record.')}</p>`:''}`:''}
  <div class="domain-entry${remote?' hosted':''}"><input id="domain-input" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="253" aria-label="${t('Domännamn','Domain name')}" aria-describedby="scan-notice" placeholder="${t('exempel.se','example.com')}" value="${e(s.host)}" ${s.reading?'disabled':''}>
  ${button('scan',action,login?'btn github-login js':'btn primary js',s.reading?'disabled':'')}</div>
- <div id="scan-notice">${remote||local?`<label class="redact consent"><input type="checkbox" id="consent" ${s.authorized?'checked':''} ${s.reading?'disabled':''}>${t('Jag äger domänen eller har tillstånd att testa den.','I own this domain or have permission to test it.')}</label>`:''}
+ <div id="scan-notice">${remote||local?`<label class="redact consent"><input type="checkbox" id="consent" ${s.authorized?'checked':''} ${s.reading?'disabled':''}>${deep?t('Jag har tillstånd att göra upp till sex TLS-anslutningar på port 443.','I have permission to make up to six TLS connections on port 443.'):remote?t('Jag godkänner en TLS-anslutning på port 443.','I agree to one TLS connection on port 443.'):t('Jag äger domänen eller har tillstånd att testa den.','I own this domain or have permission to test it.')}</label>`:''}
  <div class="scan-facts">${icon('LockKeyhole',15)}<strong>${flow}</strong> · ${tip} ${remote?link('privacy'):''}</div>
  ${remote?`<div class="local-choice">${button('handoff',t('Öppna lokal klient','Open local client'),'btn small plain',s.reading?'disabled':'')}${link('tools',t('Hämta klienten','Get the client'))}</div>`:''}
  ${remote&&!login?`<p class="scan-facts">${s.remaining} ${t('av 5 försök kvar','of 5 attempts left')} ${button('logout',t('Logga ut','Sign out'),'btn small plain',s.reading?'disabled':'')}</p>`:''}</div>
  <div class="no-script warning">${t('Öppna exempelrapporten eller aktivera JavaScript för att testa.','Read the sample report or enable JavaScript to run a check.')}</div>
- <div id="scan-result" aria-live="polite">${s.challenge?`<div class="feedback"><b>${t('Bekräfta kontroll över domänen','Confirm control of this domain')}</b><p>${t('Lägg till följande TXT-post i DNS. Välj sedan Verifiera och testa. Ta bort posten när du är klar.','Add the following DNS TXT record. Then select Verify and test. Remove the record when done.')}</p><p><code>_qready.${e(s.host)}</code></p><div class="code"><code>${e(s.challenge)}</code>${button('copy-code',t('Kopiera','Copy'),'btn secondary small')}</div><small>${t('Giltig till','Valid until')} ${new Date(s.expires*1000).toISOString().slice(11,16)} UTC</small> ${button('new-challenge',t('Börja om','Start over'),'btn plain small')}</div>`:''}${error(lang,s)}${s.reading?`<div class="scan-progress" role="status"><progress></progress>${login?t('Inväntar GitHub…','Waiting for GitHub…'):t('Kontrollerar anslutningen…','Checking the connection…')} ${button('cancel-scan',t('Avbryt','Cancel'),'btn small plain')}</div>`:''}</div>
+ <div id="scan-result" aria-live="polite">${s.record?`<div class="feedback dns-ticket">
+ <b>${t('Bekräfta kontroll över domänen','Confirm control of this domain')}</b>
+ <p>${t('Lägg till TXT-posten inom sju dygn och välj Verifiera och testa. Du kan stänga sidan och återkomma med samma GitHub-konto.','Add the TXT record within seven days and select Verify and test. You can close this page and return with the same GitHub account.')}</p>
+ <strong>${t('Namn','Name')}</strong><div class="code"><code>_qready.${e(s.host)}</code>${button('copy-code',t('Kopiera namn','Copy name'),'btn secondary small')}</div>
+ <strong>${t('Värde','Value')}</strong><div class="code"><code>${e(s.record)}</code>${button('copy-code',t('Kopiera värde','Copy value'),'btn secondary small')}</div>
+ <small>${t('Koden gäller till','Code valid until')} ${localTime(lang,s.recordExpires)}</small>
+ </div>`:''}${error(lang,s)}${s.reading?`<div class="scan-progress" role="status"><progress></progress>${login?t('Inväntar GitHub…','Waiting for GitHub…'):t('Kontrollerar anslutningen…','Checking the connection…')} ${button('cancel-scan',t('Avbryt','Cancel'),'btn small plain')}</div>`:''}</div>
 `}
  <div class="quick-paths">${link('report',icon('FileText',18)+t('Se ett exempel','See an example'),'textlink')}${link('p1',t('Gör snabbtestet','Take the quick check')+icon('ArrowRight',16),'textlink')}</div>
  </div>${artwork()}</div></section>`
+}
+function localTime(lang:Lang,seconds:number){
+ const at=new Date(seconds*1000)
+ const label=new Intl.DateTimeFormat(lang==='sv'?'sv-SE':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'}).format(at)
+ return `<time datetime="${at.toISOString()}">${e(label)}</time>`
+}
+export function hostedStatus(lang:Lang,s:State){
+ if(isLocal()||!config.endpoint||(!s.session&&!s.issue&&!s.reading))return ''
+ const {t}=ui(lang)
+ if(s.reading)return `<div class="retest" role="status">${s.session?t('Testar igen…','Testing again…'):t('Inväntar GitHub…','Waiting for GitHub…')}${button('cancel-scan',t('Avbryt','Cancel'),'btn small plain')}</div>`
+ if(!s.session)return error(lang,s)
+ const valid=s.mode==='advanced'&&s.verifiedUntil>Date.now()/1000
+ const again=signedIn(s)&&(s.mode==='basic'||valid)&&s.remaining>0&&s.issue!=='expired'
+ return `<div class="retest"><div role="status">
+ ${valid?`<strong>${t('Verifierad till','Verified until')} ${localTime(lang,s.verifiedUntil)}</strong> ${t('Du kan ta bort TXT-posten.','You can remove the TXT record.')}<br>`:''}
+ <strong>${s.mode==='basic'?t('Grundtest','Basic test'):t('Fördjupat test','Advanced test')}</strong> · ${s.remaining} ${t('av 5 försök kvar','of 5 attempts left')}
+ </div><div class="actions">${again?button('retest',icon('RotateCcw',16)+t('Testa igen','Test again'),'btn secondary small'):''}${button('logout',t('Logga ut','Sign out'),'btn small plain')}</div></div>${error(lang,s)}`
 }
 function error(lang:Lang,s:State){
  const {t,link}=ui(lang)
@@ -56,11 +84,11 @@ function error(lang:Lang,s:State){
  domain:t('Gränsen för den här domänen är nådd. Försök igen om ett dygn.','Domain quota reached. Try again in 24 hours.'),
  offline:t('Den lokala klienten svarade inte. Starta den på port 4173 och försök igen.','The local client did not respond. Start it on port 4173 and try again.'),
  popup:t('Tillåt ett nytt fönster för inloggning.','Allow a new window for sign-in.'),
- proof:t('DNS-posten har ännu inte kunnat bekräftas. Kontrollera namn och värde.','The DNS record could not be verified yet. Check the name and value.'),
- expired:t('Bekräftelsetiden löpte ut. Starta ett nytt test.','Verification expired. Start a new check.'),
+ proof:t('Vi ser inte TXT-posten än. Om namn och värde stämmer kan du vänta och försöka igen med samma kod. Inget försök har dragits.','We can’t see the TXT record yet. If the name and value are correct, wait and try again with the same code. This did not use an attempt.'),
+ expired:t('Länken har gått ut. Välj Testa domän igen. En giltig TXT-post kan ligga kvar.','This link has expired. Select Test domain again. An unexpired TXT record can stay in place.'),
  paused:t('Onlinetjänsten är pausad. Använd klienten för att köra lokalt.','The online service is paused. Use the local client instead.'),
  blocked:t('Ange ett publikt domännamn utan https, port eller sökväg. IP-adresser och interna namn stöds inte.','Enter a public hostname without a scheme, port or path. IP addresses and internal names are not supported.'),
- permission:t('Bekräfta att du har tillstånd innan du startar kontrollen.','Confirm that you have permission to run this check.'),
+ permission:!isLocal()&&config.endpoint&&s.mode==='basic'?t('Godkänn anslutningen före testet.','Confirm the connection before starting the test.'):t('Bekräfta att du har tillstånd innan du startar kontrollen.','Confirm that you have permission to run this check.'),
  dns:t('Vi fick inget användbart DNS-svar. Kontrollera stavningen och att domänen är publik.','No usable DNS answer. Check spelling and public DNS records.'),
  busy:t('Vänta tio sekunder före nästa kontroll.','Wait ten seconds before the next check.'),
  failed:t('Inget mätresultat. Kontrollera att klienten är igång och prova igen.','No measurement returned. Check that the client is running and try again.'),

@@ -45,9 +45,15 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
   const token = 'v1.' + 'a'.repeat(43) + '.' + expiry + '.' + 'b'.repeat(43)
   const sha = (s: string) => createHash('sha256').update(s).digest('hex')
   const challengePath = '/check/' + sha(token)
-  const proof = 'qready=' + (expiry - 600) + '.' + 'n'.repeat(22) + '.' + 'z'.repeat(43)
-  const verifyPayload = JSON.stringify({ host: domain, authorized: true, action: 'verify', token: proof })
-  const verifyPath = challengePath + '/' + sha(verifyPayload)
+  const record = 'qready=' + 'P'.repeat(54)
+  const recordExpires = expiry - 1200 + 7 * 86400
+  let completed = 0
+  let expectedMode: 'advanced' | 'basic' = 'advanced'
+  let issued = 0
+  let proof = '',
+    verifyPath = '',
+    verifyPayload = '',
+    verifyURL = ''
   const url = (path: string, until: number) =>
     endpoint +
     path +
@@ -57,8 +63,8 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
     'x'.repeat(96) +
     '&Key-Pair-Id=EXAMPLEKEY&Hash-Algorithm=SHA256'
   const checkURL = url(challengePath, expiry)
-  const verifyURL = url(verifyPath, expiry - 600)
-  let flow: 'foreign' | 'quota' | 'success' = 'foreign'
+  let flow: 'foreign' | 'quota' | 'waiting' | 'success' = 'foreign'
+  let newRecord = true
   await context.route('**/*', async (route) => {
     const req = route.request()
     const u = new URL(req.url())
@@ -98,6 +104,7 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
       const headers = {
         'Access-Control-Allow-Origin': pages,
         'Access-Control-Allow-Methods': 'POST',
+        'Access-Control-Expose-Headers': 'X-QReady-Remaining, X-QReady-Verified-Until',
         'Access-Control-Allow-Headers': 'x-amz-content-sha256,content-type,x-qready-session',
       }
       calls.push(req.method() + ' ' + u.pathname)
@@ -118,7 +125,7 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
           headers,
           json: {
             session: token,
-            remaining: 5,
+            remaining: 5 - completed,
             expires: expiry,
             checkURL: flow === 'foreign' ? checkURL.replace(endpoint, 'https://other.invalid') : checkURL,
           },
@@ -127,17 +134,41 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
         expect(req.headers()['x-qready-session']).toBe(token)
         expect(data.host).toEqual(domain)
         expect(data.authorized).toBe(true)
+        expect(data.mode).toBe(expectedMode)
         if (u.pathname === challengePath) {
           expect(u.href).toBe(checkURL)
           expect(data.action).toBe('challenge')
+          const expires = expiry - 600
+          proof = 'qready=' + expires + '.' + String(++issued).padStart(22, 'n') + '.' + 'z'.repeat(43)
+          verifyPayload = JSON.stringify({
+            host: domain,
+            authorized: true,
+            action: 'verify',
+            token: proof,
+            mode: data.mode,
+          })
+          verifyPath = challengePath + '/' + sha(verifyPayload)
+          verifyURL = url(verifyPath, expires)
           await route.fulfill({
             headers,
-            json: { challenge: proof, expires: expiry - 600, remaining: 5, verifyURL },
+            json: {
+              challenge: proof,
+              expires,
+              remaining: 5 - completed,
+              verifyURL,
+              mode: data.mode,
+              verifiedUntil: completed && data.mode === 'advanced' ? recordExpires + 90 : 0,
+              record: completed || data.mode === 'basic' ? '' : record,
+              recordExpires: completed || data.mode === 'basic' ? 0 : recordExpires,
+              newRecord,
+            },
           })
         } else {
           expect(u.href).toBe(verifyURL)
           expect(req.postData()).toBe(verifyPayload)
-          if (flow === 'quota') {
+          if (flow === 'waiting') {
+            await route.fulfill({ headers, status: 422, json: { issue: 'proof' } })
+          } else if (flow === 'quota') {
             await route.fulfill({
               headers,
               status: 429,
@@ -149,7 +180,19 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
             const keep = (x: { control: string }) => x.control.startsWith('tls-')
             r.observations = r.observations.filter(keep)
             r.assessments = r.assessments.filter(keep)
-            await route.fulfill({ headers, json: r })
+            if (data.mode === 'advanced')
+              r.client.advanced = JSON.parse(readFileSync('fixtures/advanced.json', 'utf8'))
+            completed++
+            await route.fulfill({
+              headers: {
+                ...headers,
+                'X-QReady-Remaining': String(5 - completed),
+                ...(data.mode === 'advanced'
+                  ? { 'X-QReady-Verified-Until': String(recordExpires + 90) }
+                  : {}),
+              },
+              json: r,
+            })
           }
         }
       } else await route.abort()
@@ -163,7 +206,9 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
   }
   const launch = page.locator('[data-action=scan]')
   await expect(page.locator('#scan-notice')).toContainText('GitHub kan sätta kakor vid inloggning')
-  await expect(page.locator('#scan-notice a[href="/QReady/sv/integritet/"]')).toHaveText('Kakor och integritet')
+  await expect(page.locator('#scan-notice a[href="/QReady/sv/integritet/"]')).toHaveText(
+    'Kakor och integritet',
+  )
   await expectEphemeral()
   await expect(launch).toHaveAccessibleName('Logga in med GitHub')
   const mark = launch.locator('svg.github-mark[aria-hidden=true]')
@@ -173,6 +218,18 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
   await expect(mark).toBeVisible()
   await expect(page.getByRole('button', { name: 'Logga in med GitHub' })).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await expect(page.locator('#mode-basic')).toBeChecked()
+  const spacing = await page
+    .locator('#scan-notice .consent')
+    .evaluate((el) => el.nextElementSibling!.getBoundingClientRect().top - el.getBoundingClientRect().bottom)
+  expect(spacing).toBeGreaterThanOrEqual(18)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('#mode-advanced').check()
+  const advancedSpacing = await page
+    .locator('#scan-notice .consent')
+    .evaluate((el) => el.nextElementSibling!.getBoundingClientRect().top - el.getBoundingClientRect().bottom)
+  expect(advancedSpacing).toBeGreaterThanOrEqual(18)
+  await page.locator('#mode-basic').check()
   await page.setViewportSize({ width: 1280, height: 910 })
   await page.getByRole('link', { name: 'English', exact: true }).first().click()
   await expect(launch).toHaveAccessibleName('Sign in with GitHub')
@@ -186,6 +243,11 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
   await launch.click()
   await page.locator('#domain-input').fill(domain)
   await launch.click()
+  await expect(page.getByRole('alert')).toContainText('Godkänn anslutningen')
+  await page.locator('#consent').check()
+  await page.locator('#mode-advanced').check()
+  await expect(page.locator('#consent')).not.toBeChecked()
+  await launch.click()
   await expect(page.getByRole('alert')).toContainText('tillstånd')
   await page.locator('#consent').check()
   expect(calls).toEqual([])
@@ -198,13 +260,19 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
   flow = 'quota'
   await launch.click()
   await expect(page.locator('#scan-notice')).toContainText('5 av 5')
-  await expect(launch).toHaveAccessibleName('Skapa DNS-bevis')
+  await expect(launch).toHaveAccessibleName('Testa domän')
   await expect(mark).toHaveCount(0)
   await expectEphemeral()
   expect(calls.filter((x) => x.startsWith('POST'))).toEqual(['POST /session'])
   expect(requests.every((x) => !x.includes(domain))).toBe(true)
   await launch.click()
-  await expect(page.locator('#scan-result')).toContainText(proof)
+  await expect(page.locator('#scan-result')).toContainText(record)
+  await expect(page.locator('#scan-result')).toContainText('sju dygn')
+  await expect(page.locator('.dns-ticket time')).toHaveAttribute(
+    'datetime',
+    new Date(recordExpires * 1000).toISOString(),
+  )
+  expect(await page.content()).not.toContain(proof)
   expect(await page.content()).not.toContain('Signature=')
   await expectEphemeral()
   await launch.click()
@@ -218,13 +286,104 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
   await expect(launch).toHaveText('Logga in med GitHub')
   await expect(mark).toBeVisible()
   await page.locator('#consent').check()
-  flow = 'success'
+  flow = 'waiting'
   await launch.click()
   await expect(page.locator('#scan-notice')).toContainText('5 av 5')
   await launch.click()
-  await expect(page.locator('#scan-result')).toContainText(proof)
+  await expect(page.locator('#scan-result')).toContainText(record)
+  await expect(page.locator('#scan-result')).toContainText('sju dygn')
+  await expect(page.locator('.dns-ticket time')).toHaveAttribute(
+    'datetime',
+    new Date(recordExpires * 1000).toISOString(),
+  )
+  expect(await page.content()).not.toContain(proof)
+  await launch.click()
+  await expect(page.getByRole('alert')).toContainText('Inget försök har dragits')
+  await expect(page.locator('.dns-ticket')).toContainText(record)
+  const firstPath = verifyPath
+  // The DNS administrator is still working. A fresh login gives the same
+  // TXT value and a new signed verification action.
+  await page.reload()
+  newRecord = false
+  await page.locator('#mode-advanced').check()
+  await page.locator('#domain-input').fill(domain)
+  await page.locator('#consent').check()
+  calls.length = 0
+  await launch.click()
+  await expect(launch).toHaveAccessibleName('Testa domän')
+  expect(calls.filter((x) => x.startsWith('POST'))).toEqual(['POST /session'])
+  await launch.click()
+  await expect(page.getByRole('alert')).toContainText('Inget försök har dragits')
+  await expect(page.locator('.dns-ticket')).toContainText(record)
+  expect(verifyPath).not.toBe(firstPath)
+  await expect(launch).toHaveAccessibleName('Verifiera och testa')
+  await expectEphemeral()
+  flow = 'success'
   await launch.click()
   await expect(page.locator('#exercise')).toContainText('X25519MLKEM768')
+  await expect(page.locator('.retest')).toContainText('4 av 5')
+  await expect(page.locator('.retest')).toContainText('ta bort TXT-posten')
+  await expect(page.locator('.profile-item')).toHaveCount(6)
+  await expect(page.locator('#profiles')).toContainText('2 av 3 hybridgrupper')
+  await expect(page.locator('#inspection')).toContainText('Exakt DNS-namn')
+  await page.locator('.profile-item').nth(3).locator('summary').click()
+  await expect(page.locator('.profile-item').nth(3)).toContainText('TLS-larm')
+  await page.setViewportSize({ width: 320, height: 810 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.setViewportSize({ width: 1280, height: 910 })
+  const deadline = await page.locator('.retest time').getAttribute('datetime')
+  expect(deadline).toBe(new Date((recordExpires + 90) * 1000).toISOString())
+  const previous = verifyPath
+  calls.length = 0
+  await page.clock.setFixedTime(new Date((expiry - 1200 + 120) * 1000))
+  await page.getByRole('button', { name: 'Testa igen', exact: true }).click()
+  await expect(page.locator('.retest')).toContainText('3 av 5')
+  await expect(page.locator('.retest time')).toHaveAttribute('datetime', deadline!)
+  expect(verifyPath).not.toBe(previous)
+  expect(calls.filter((x) => x.startsWith('POST'))).toEqual(['POST ' + challengePath, 'POST ' + verifyPath])
+  expect(await page.content()).not.toContain(record)
+  await expectEphemeral()
+  // Keep the login when clearing a report, never a permission for a different host.
+  await page.locator('[data-action=reset]').first().click()
+  await page.locator('[data-action=discard]').click()
+  await expect(launch).toHaveAccessibleName('Testa domän')
+  await expect(page.locator('#consent')).not.toBeChecked()
+  await expect(page.locator('#domain-input')).toHaveValue('')
+  await page.locator('[data-action=logout]').click()
+  await expect(mark).toBeVisible()
+  await page.locator('#mode-advanced').check()
+  await page.locator('#domain-input').fill(domain)
+  await page.locator('#consent').check()
+  calls.length = 0
+  await launch.click()
+  await expect(page.locator('#scan-notice')).toContainText('3 av 5')
+  expect(calls.filter((x) => x.startsWith('POST'))).toEqual(['POST /session'])
+  await launch.click()
+  await expect(page.locator('.retest')).toContainText('2 av 5')
+  await expect(page.locator('.retest time')).toHaveAttribute('datetime', deadline!)
+  await expect(page.locator('.dns-ticket')).toHaveCount(0)
+  await page.locator('[data-action=logout]').click()
+  await expect(page.locator('.retest')).toHaveCount(0)
+  await expect(page.locator('#exercise')).toContainText('X25519MLKEM768')
+  await page.locator('[data-action=reset]').first().click()
+  await page.locator('[data-action=discard]').click()
+  await expect(page.locator('#mode-basic')).toBeChecked()
+  await page.locator('#domain-input').fill(domain)
+  await page.locator('#consent').check()
+  expectedMode = 'basic'
+  calls.length = 0
+  await launch.click()
+  await expect(page.locator('#scan-notice')).toContainText('2 av 5')
+  expect(calls.filter((x) => x.startsWith('POST'))).toEqual(['POST /session'])
+  await launch.click()
+  await expect(page.locator('.retest')).toContainText('1 av 5')
+  await expect(page.locator('.retest')).toContainText('Grundtest')
+  await expect(page.locator('.retest')).not.toContainText('TXT')
+  await expect(page.locator('.profile-item,.dns-ticket')).toHaveCount(0)
+  await expect(page.locator('.diagnostics')).toContainText('X25519MLKEM768')
+  await page.locator('[data-action=retest]').click()
+  await expect(page.locator('.retest')).toContainText('0 av 5')
+  await expect(page.locator('[data-action=retest]')).toHaveCount(0)
   expect(requests.every((x) => !x.includes(domain) && !x.includes(token) && !x.includes(proof))).toBe(true)
   expect(
     await page.evaluate(() => [localStorage.length, sessionStorage.length, location.search, document.cookie]),

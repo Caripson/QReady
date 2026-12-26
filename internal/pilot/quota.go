@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"maps"
 	"slices"
 	"strconv"
 	"time"
@@ -15,6 +16,10 @@ import (
 const (
 	weeklyMax        = 5
 	weeklyWindow     = 7 * 24 * time.Hour
+	ownershipWindow  = 7 * 24 * time.Hour
+	recordWindow     = 7 * 24 * time.Hour
+	domainWindow     = 24 * time.Hour
+	maxPending       = 1000 // Alongside 800 entries, below the 256 KiB store limit.
 	dailyMax         = 100
 	monthlyMax       = 2000
 	domainMax        = 10
@@ -47,17 +52,25 @@ type Ledger struct {
 	Last          int64   `json:"last"`
 	Stopped       bool    `json:"stopped"`
 	Entries       []entry `json:"entries"`
+	// Only a keyed account/hostname pair and its deadline while DNS is pending.
+	Pending map[string]int64 `json:"pending,omitempty"`
 }
 type entry struct {
 	At     int64  `json:"at"`
 	ID     string `json:"id"`
 	Domain string `json:"domain"`
 	Nonce  string `json:"nonce"`
+	// Earlier entries all followed a successful TXT check. Basic tests and
+	// repeats consume a slot but must never grant or extend DNS approval.
+	NoProof bool `json:"noProof,omitempty"`
 }
 type Result struct {
-	Issue     string `json:"issue,omitempty"`
-	Remaining int    `json:"remaining"`
-	Reset     int64  `json:"reset,omitempty"`
+	Issue         string `json:"issue,omitempty"`
+	Remaining     int    `json:"remaining"`
+	Reset         int64  `json:"reset,omitempty"`
+	VerifiedUntil int64  `json:"verifiedUntil,omitempty"`
+	recordExpires int64
+	newRecord     bool
 }
 type Quota struct {
 	store Store
@@ -80,7 +93,7 @@ func (q Quota) account(id int64) string {
 }
 func (q Quota) calculate(l *Ledger, account, domain, nonce string, now time.Time) Result {
 	t := now.UTC()
-	if l.Stopped || l.Version != 1 || l.Last > t.Unix() || len(l.Entries) > dailyMax*8 || l.MonthCount < 0 || l.DayCount < 0 || l.MonthRequests < 0 || l.DayRequests < 0 {
+	if l.Stopped || l.Version != 1 || l.Last > t.Unix() || len(l.Entries) > dailyMax*8 || len(l.Pending) > maxPending || l.MonthCount < 0 || l.DayCount < 0 || l.MonthRequests < 0 || l.DayRequests < 0 {
 		return Result{Issue: "paused"}
 	}
 	if d := t.Format(time.DateOnly); l.Day != d {
@@ -93,8 +106,16 @@ func (q Quota) calculate(l *Ledger, account, domain, nonce string, now time.Time
 		l.MonthCount = 0
 		l.MonthRequests = 0
 	}
+	for pair, expiry := range l.Pending {
+		if len(pair) != 43 || expiry > t.Add(recordWindow).Unix() {
+			return Result{Issue: "paused"}
+		}
+		if expiry <= t.Unix() {
+			delete(l.Pending, pair)
+		}
+	}
 	keep := l.Entries[:0]
-	var reset int64
+	var reset, verifiedUntil int64
 	used, byDomain := 0, 0
 	for _, e := range l.Entries {
 		if e.At > t.Unix() || e.ID == "" || e.Nonce == "" {
@@ -112,10 +133,17 @@ func (q Quota) calculate(l *Ledger, account, domain, nonce string, now time.Time
 				reset = e.At
 			}
 		}
-		if e.At <= t.Add(-24*time.Hour).Unix() {
+		recent := e.At > t.Add(-domainWindow).Unix()
+		if e.NoProof && !recent {
 			e.Domain = ""
-		} else if domain != "" && e.Domain == domain {
-			byDomain++
+		}
+		if domain != "" && e.Domain == domain {
+			if recent {
+				byDomain++
+			}
+			if e.ID == account && !e.NoProof {
+				verifiedUntil = max(verifiedUntil, e.At+int64(ownershipWindow/time.Second))
+			}
 		}
 		keep = append(keep, e)
 	}
@@ -129,14 +157,7 @@ func (q Quota) calculate(l *Ledger, account, domain, nonce string, now time.Time
 	if byDomain >= domainMax {
 		return Result{Issue: "domain"}
 	}
-	if nonce == "" {
-		return Result{Remaining: weeklyMax - used}
-	}
-	l.Entries = append(l.Entries, entry{At: t.Unix(), ID: account, Domain: domain, Nonce: nonce})
-	l.Last = t.Unix()
-	l.MonthCount++
-	l.DayCount++
-	return Result{Remaining: weeklyMax - used - 1}
+	return Result{Remaining: weeklyMax - used, VerifiedUntil: verifiedUntil}
 }
 
 // Admit counts all accepted Lambda requests, including unsuccessful logins
@@ -161,9 +182,14 @@ func Admit(ctx context.Context, store Store, now time.Time) bool {
 	return store.Replace(ctx, l, rev) == nil
 }
 
-// Reserve once after proof and before dialing. Never refund a network failure.
+type authorization struct {
+	basic      bool
+	reuseUntil int64
+}
+
+// Reserve once after address checks and before dialing. Never refund a network failure.
 // Exactly seven 24-hour days elapse before a consumed slot becomes available.
-func (q Quota) take(ctx context.Context, id, host, challenge string, t time.Time) Result {
+func (q Quota) take(ctx context.Context, id, host, challenge string, access authorization, t time.Time) Result {
 	if id == "" {
 		return Result{Issue: "login"}
 	}
@@ -181,6 +207,21 @@ func (q Quota) take(ctx context.Context, id, host, challenge string, t time.Time
 		if result.Issue != "" {
 			return result
 		}
+		// Recheck on the exact revision we are about to reserve. An expired
+		// approval or a concurrent removal can never mint a fresh one.
+		if access.reuseUntil != 0 && (access.basic || result.VerifiedUntil != access.reuseUntil) {
+			return Result{Issue: "expired"}
+		}
+		if access.basic {
+			result.VerifiedUntil = 0
+		} else {
+			delete(l.Pending, q.pair(id, domain))
+		}
+		l.Entries = append(l.Entries, entry{At: t.Unix(), ID: id, Domain: domain, Nonce: nonce, NoProof: access.basic || result.VerifiedUntil != 0})
+		l.Last = t.Unix()
+		l.MonthCount++
+		l.DayCount++
+		result.Remaining--
 		err = q.store.Replace(ctx, l, version)
 		if err == nil {
 			return result
@@ -191,20 +232,56 @@ func (q Quota) take(ctx context.Context, id, host, challenge string, t time.Time
 	}
 	return Result{Issue: "paused"}
 }
+func (q Quota) pair(id, domain string) string {
+	return tag(q.key, "pending", id+"|"+domain)
+}
+
 func (q Quota) available(ctx context.Context, id, host, challenge string, t time.Time) Result {
+	return q.status(ctx, id, host, challenge, t, false)
+}
+
+// A new login must reproduce the same DNS instructions while IT is working.
+// Store a deadline only on the first explicit request, without taking a slot.
+func (q Quota) status(ctx context.Context, id, host, challenge string, t time.Time, prepare bool) Result {
 	if id == "" {
 		return Result{Issue: "login"}
+	}
+	if prepare && challenge != "" || q.store == nil || len(q.key) < 32 {
+		return Result{Issue: "paused"}
 	}
 	l, version, err := q.store.Load(ctx)
 	if err != nil || version == "" {
 		return Result{Issue: "paused"}
 	}
-	// Use a disposable snapshot. A consumed proof must be rejected before
-	// even a repeat DNS lookup. The conditional write in take is authoritative.
+	// Reject a replay before DNS. Only a new pending ticket can be
+	// written here. The conditional write in take reserves each test.
 	l.Entries = slices.Clone(l.Entries)
+	l.Pending = maps.Clone(l.Pending)
 	nonce := ""
 	if challenge != "" {
 		nonce = tag(q.key, "nonce", challenge)
 	}
-	return q.calculate(&l, id, tag(q.key, "domain", host), nonce, t)
+	domain := tag(q.key, "domain", host)
+	result := q.calculate(&l, id, domain, nonce, t)
+	if result.Issue != "" || host == "" || result.VerifiedUntil != 0 {
+		return result
+	}
+	pair := q.pair(id, domain)
+	result.recordExpires = l.Pending[pair]
+	if !prepare || result.recordExpires != 0 {
+		return result
+	}
+	if len(l.Pending) >= maxPending {
+		return Result{Issue: "paused"}
+	}
+	if l.Pending == nil {
+		l.Pending = make(map[string]int64)
+	}
+	result.recordExpires = t.Add(recordWindow).Unix()
+	result.newRecord = true
+	l.Pending[pair] = result.recordExpires
+	if q.store.Replace(ctx, l, version) != nil {
+		return Result{Issue: "paused"}
+	}
+	return result
 }

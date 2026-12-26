@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"io"
@@ -28,6 +29,7 @@ type checkRequest struct {
 	Authorized bool   `json:"authorized"`
 	Action     string `json:"action"`
 	Token      string `json:"token"`
+	Mode       string `json:"mode,omitempty"`
 }
 
 func digest(value string) string {
@@ -43,21 +45,31 @@ func checkPath(session string, b checkRequest) string {
 	return path
 }
 
+type measurement func(context.Context, bool) any
+
 type Service struct {
-	links  SignURL
-	quota  Quota
-	github GitHub
-	sign   []byte
-	clock  func() time.Time
-	prove  func(context.Context, string, string) (func(context.Context) any, string)
+	links   SignURL
+	quota   Quota
+	github  GitHub
+	sign    []byte
+	clock   func() time.Time
+	basic   func(context.Context, string) (measurement, string)
+	prove   func(context.Context, string, string) (measurement, string)
+	recheck func(context.Context, string, time.Time) (measurement, string)
 }
 
 func New(s Store, identity GitHub, sign, key []byte, links SignURL) (*Service, error) {
 	if links == nil || s == nil || identity.ClientID == "" || identity.Secret == "" || len(sign) < 32 || len(key) < 32 || hmac.Equal(sign, key) {
 		return nil, errPaused
 	}
-	return &Service{links: links, quota: Quota{s, key}, github: identity, sign: sign, clock: time.Now, prove: func(ctx context.Context, h, token string) (func(context.Context) any, string) {
-		target, issue := client.Prove(ctx, net.DefaultResolver, h, token)
+	return &Service{links: links, quota: Quota{s, key}, github: identity, sign: sign, clock: time.Now, basic: func(ctx context.Context, h string) (measurement, string) {
+		target, issue := client.Basic(ctx, net.DefaultResolver, h)
+		return target.Measure, issue
+	}, prove: func(ctx context.Context, h, record string) (measurement, string) {
+		target, issue := client.Prove(ctx, net.DefaultResolver, h, record)
+		return target.Measure, issue
+	}, recheck: func(ctx context.Context, h string, until time.Time) (measurement, string) {
+		target, issue := client.Recheck(ctx, net.DefaultResolver, h, until)
 		return target.Measure, issue
 	}}, nil
 }
@@ -81,11 +93,28 @@ func (s *Service) account(token string, now time.Time) string {
 	return p[1]
 }
 
-func (s *Service) challenge(id, host, nonce string, expiry int64) string {
+// A DNS ticket is independent of OAuth sessions and signed action URLs.
+// Encode the deadline and a keyed binding to the account and exact name.
+// No GitHub ID or cleartext hostname is needed in the public TXT value.
+func (s *Service) record(id, host string, expiry int64) string {
+	if expiry == 0 {
+		return ""
+	}
+	stamp := binary.BigEndian.AppendUint64(nil, uint64(expiry))
+	mac := hmac.New(sha256.New, s.quota.key)
+	mac.Write([]byte("dns-record\x00" + id + "\x00" + host + "\x00"))
+	mac.Write(stamp)
+	return "qready=" + base64.RawURLEncoding.EncodeToString(mac.Sum(stamp))
+}
+
+func (s *Service) challenge(id, host, mode, nonce string, expiry int64) string {
+	if mode != "" {
+		host += "|" + mode
+	}
 	value := strconv.FormatInt(expiry, 10) + "." + nonce
 	return "qready=" + value + "." + tag(s.quota.key, "proof", id+"|"+host+"|"+value)
 }
-func (s *Service) validChallenge(id, host, token string, t time.Time) bool {
+func (s *Service) validChallenge(id, host, mode, token string, t time.Time) bool {
 	if !strings.HasPrefix(token, "qready=") || len(token) > 120 {
 		return false
 	}
@@ -94,7 +123,7 @@ func (s *Service) validChallenge(id, host, token string, t time.Time) bool {
 		return false
 	}
 	exp, err := strconv.ParseInt(parts[0], 10, 64)
-	return err == nil && exp > t.Unix() && exp <= t.Add(proofLife).Unix() && hmac.Equal([]byte(token), []byte(s.challenge(id, host, parts[1], exp)))
+	return err == nil && exp > t.Unix() && exp <= t.Add(proofLife).Unix() && hmac.Equal([]byte(token), []byte(s.challenge(id, host, mode, parts[1], exp)))
 }
 
 func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -109,7 +138,7 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Access-Control-Allow-Origin", Pages)
-	w.Header().Set("Access-Control-Expose-Headers", "X-QReady-Remaining")
+	w.Header().Set("Access-Control-Expose-Headers", "X-QReady-Remaining, X-QReady-Verified-Until")
 	input := func(v any) bool {
 		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
 		d.DisallowUnknownFields()
@@ -163,50 +192,94 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(400, "blocked")
 		return
 	}
+	// Tabs open before mode selection remain on the TXT-required path.
+	if b.Mode != "" && b.Mode != "basic" && b.Mode != "advanced" {
+		fail(400, "blocked")
+		return
+	}
+	basic := b.Mode == "basic"
 	if r.URL.Path != checkPath(session, b) {
 		fail(403, "blocked")
 		return
 	}
 	host := strings.ToLower(b.Host)
-	if b.Action == "verify" && !s.validChallenge(id, host, b.Token, now) {
+	if b.Action == "verify" && !s.validChallenge(id, host, b.Mode, b.Token, now) {
 		fail(403, "expired")
 		return
 	}
-	avail := s.quota.available(ctx, id, host, b.Token, now)
+	avail := s.quota.status(ctx, id, host, b.Token, now, b.Action == "challenge" && b.Mode == "advanced")
 	if avail.Issue != "" {
 		write(429, avail)
 		return
 	}
+	if basic {
+		avail.VerifiedUntil = 0
+		avail.recordExpires = 0
+	}
+	record := s.record(id, host, avail.recordExpires)
 	if b.Action == "challenge" {
 		sessionEnd, _ := strconv.ParseInt(strings.Split(session, ".")[2], 10, 64)
 		expiry := min(now.Add(proofLife).Unix(), sessionEnd)
+		if avail.VerifiedUntil != 0 {
+			expiry = min(expiry, avail.VerifiedUntil)
+		} else if avail.recordExpires != 0 {
+			expiry = min(expiry, avail.recordExpires)
+		}
 		var nonce [16]byte
 		rand.Read(nonce[:])
-		token := s.challenge(id, host, base64.RawURLEncoding.EncodeToString(nonce[:]), expiry)
-		verify := checkRequest{host, true, "verify", token}
+		token := s.challenge(id, host, b.Mode, base64.RawURLEncoding.EncodeToString(nonce[:]), expiry)
+		verify := checkRequest{host, true, "verify", token, b.Mode}
 		url, err := s.links(checkPath(session, verify), time.Unix(expiry, 0))
 		if err != nil || url == "" {
 			fail(503, "paused")
 			return
 		}
-		write(200, map[string]any{"challenge": token, "verifyURL": url, "expires": expiry, "remaining": avail.Remaining})
+		write(200, map[string]any{
+			"challenge": token, "verifyURL": url, "expires": expiry, "remaining": avail.Remaining,
+			"verifiedUntil": avail.VerifiedUntil, "record": record, "recordExpires": avail.recordExpires,
+			"newRecord": avail.newRecord, "mode": b.Mode,
+		})
 		return
 	}
-	measure, reason := s.prove(ctx, host, b.Token)
+	// A new signed URL and nonce are required for every measurement. Only
+	// the result of the original DNS verification is reusable, never a URL.
+	var measure measurement
+	var reason string
+	if basic {
+		measure, reason = s.basic(ctx, host)
+	} else if avail.VerifiedUntil != 0 {
+		measure, reason = s.recheck(ctx, host, time.Unix(avail.VerifiedUntil, 0))
+	} else {
+		if b.Mode == "" {
+			record = b.Token
+		}
+		if record == "" {
+			fail(403, "expired")
+			return
+		}
+		measure, reason = s.prove(ctx, host, record)
+	}
 	if reason != "" {
 		fail(422, reason)
 		return
 	}
 	now = s.clock()
-	if ctx.Err() != nil || !s.validChallenge(id, host, b.Token, now) || s.account(r.Header.Get("X-QReady-Session"), now) == "" {
+	if ctx.Err() != nil || !s.validChallenge(id, host, b.Mode, b.Token, now) || s.account(r.Header.Get("X-QReady-Session"), now) == "" {
 		fail(403, "expired")
 		return
 	}
-	result := s.quota.take(ctx, id, host, b.Token, now)
+	result := s.quota.take(ctx, id, host, b.Token, authorization{basic: basic, reuseUntil: avail.VerifiedUntil}, now)
 	if result.Issue != "" {
 		write(429, result)
 		return
 	}
+	if !basic {
+		until := result.VerifiedUntil
+		if until == 0 {
+			until = now.Add(ownershipWindow).Unix()
+		}
+		w.Header().Set("X-QReady-Verified-Until", strconv.FormatInt(until, 10))
+	}
 	w.Header().Set("X-QReady-Remaining", strconv.Itoa(result.Remaining))
-	write(200, measure(ctx))
+	write(200, measure(ctx, b.Mode == "advanced"))
 }

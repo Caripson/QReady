@@ -1,3 +1,4 @@
+import {advancedEvidence} from './advanced'
 import {keyAgreement} from '../core/verdict'
 import type {Report} from '../core/model'
 import {validity} from '../core/details'
@@ -52,8 +53,9 @@ export function diagnostics(lang:Lang,r:Report,offline=false){
  const group=r.assessments.find(o=>o.control==='tls-group')
  const sig=r.assessments.find(o=>o.use==='signature')
  const unknown=t('Ej verifierat','Unverified')
- const common=t('En enda förhandling med en klient. Övriga protokoll, algoritmer och klienter är inte testade.','A single handshake with one client. Other protocols, algorithms and clients remain untested.')
- const badge=r.scope==='demo'?t('Fiktivt prov','Fictional test'):r.scope==='file'?t('Lokal fil','Local file'):t('En anslutning','Single connection')
+ const extra=advancedEvidence(lang,r)
+ const common=extra?extra.note:t('En enda förhandling med en klient. Övriga protokoll, algoritmer och klienter är inte testade.','A single handshake with one client. Other protocols, algorithms and clients remain untested.')
+ const badge=extra?t('Fördjupat test','Advanced test'):r.scope==='demo'?t('Fiktivt prov','Fictional test'):r.scope==='file'?t('Lokal fil','Local file'):t('En anslutning','Single connection')
  const heading=`<div class="diag-heading"><div><div class="eyeline">${icon('Terminal',17)}${badge}</div><h2>${r.scope==='file'?t('Certifikatanalys','Certificate analysis'):t('Teknisk TLS-rapport','Technical TLS report')}</h2></div><div><small>${t('Mätning','Measured')} · UTC</small><br><code>${e(r.measuredAt.replace('T',' ').replace(/(\.\d+)?Z$/,''))}</code></div></div>`
  let summary=''
  if(c.error)return `<section class="diagnostics panel">${heading}<div class="warning"><b>${t('Kontrollen avbröts','Check stopped')}</b><p>${why(t,c.error)}</p></div>${table([[t('Validering','Validation'),c.validation==='invalid'?t('Misslyckades','Failed'):unknown],[t('Nyckelutbyte','Key agreement'),unknown],[t('Certifikatsignatur','Certificate signature'),unknown]])}</section>`
@@ -70,6 +72,25 @@ export function diagnostics(lang:Lang,r:Report,offline=false){
  summary+=metrics(t('Giltighet vid testet','Validity at test'),validityText(r.assessedAt,leaf.notAfter,leaf.notBefore),leaf.notAfter.slice(0,10),validity(leaf,r.assessedAt).state==='current'?'':'attention')+'</div>'
  }
  let content=''
+ if(extra){
+  const cards=extra.profiles.map(p=>{
+   const ok=p.status==='ok'
+   const detail:Detail[]=[]
+   if(ok){
+    detail.push([t('TLS-version','TLS version'),p.protocol],[t('Förhandlad grupp','Negotiated group'),p.group||unknown],
+     [t('Kryptosvit','Cipher suite'),p.cipher],['ALPN',p.alpn||t('Ingen överenskommelse','None negotiated')],
+     ['HelloRetryRequest',p.retryText],[t('Certifikat jämfört med standardklienten','Certificate vs default client'),p.cert])
+   }else detail.push([t('Förklaring','Explanation'),p.reason])
+   if(p.status!=='skipped')detail.push([t('Skickat / mottaget','Sent / received'),p.up+' / '+p.down],[t('TCP och TLS','TCP and TLS'),p.time])
+   const label=`<span class="profile-name">${e(p.label)}<small>${e(ok?p.selected:p.reason)}</small></span>`
+   const info=`<span class="profile-result ${ok?'ok':''}">${icon(ok?'CircleCheck':'CircleHelp',16)}${e(p.outcome)}</span>`
+   return offline?`<article><b>${e(p.label)} · ${e(p.outcome)}</b>${table(detail)}</article>`:`<details class="profile-item"><summary>${label}<span class="profile-stat">${p.time}</span><span class="profile-stat">${e(p.traffic)}</span>${info}${icon('ChevronDown',19)}</summary>${table(detail)}</details>`
+  }).join('')
+  const intro=`<div class="profile-intro"><strong>${e(extra.summary)}</strong><span>${extra.success} ${t('av','of')} ${extra.attempted} ${t('anslutningar lyckades','connections succeeded')}</span></div><p class="audit-note">${e(extra.overview)}</p>`
+  content+=section(t('Klientjämförelse','Client comparison'),'GitCompareArrows',intro+cards+`<p class="audit-note">${e(extra.timeNote)} ${t('Hybridgrupper enligt','Hybrid groups per')} RFC 10024.</p>`,'profiles')
+  const actions=extra.advice.length?`<div class="audit-actions"><b>${t('Följ upp','Follow up')}</b><ul>${extra.advice.map(x=>`<li>${e(x)}</li>`).join('')}</ul></div>`:''
+  content+=section(t('Fördjupad certifikatkontroll','Certificate inspection'),'FileCheck2',table(extra.checks)+`<p class="audit-note">${e(extra.caveat)}</p>`+actions,'inspection')
+ }
  if(h){
  const total=h.dnsMs+h.tcpMs+h.tlsMs
  const trusted=c.validation==='valid'?t('Godkänd av klienten','Accepted by client'):unknown
@@ -92,7 +113,7 @@ export function diagnostics(lang:Lang,r:Report,offline=false){
  [t('Värdnamn','Hostname'),trusted,'RFC 9525'],
  [t('Certifikatkedja','Certificate path'),trusted,t('Enligt klientens betrodda rötter vid mättillfället.','Against the client trust store at measurement time.')],
  [t('Antal skickade certifikat','Certificates sent'),String(h.presented),t('En verifierad kedja kan även innehålla certifikat från klientens eget förråd.','A verified path can also contain certificates from the client store.')],
- ['OCSP stapling',seen(t,h.ocspStapled),t('Endast närvaro. Spärrstatus har inte verifierats här.','Presence only. Revocation status was not verified here.')],
+ ['OCSP stapling',extra?.ocsp??seen(t,h.ocspStapled),extra?undefined:t('Endast närvaro. Spärrstatus har inte verifierats här.','Presence only. Revocation status was not verified here.')],
  ['SCT · TLS',String(h.tlsScts),t('Antal tidsstämplar i TLS. En separat kontroll behövs för loggarnas signaturer.','Timestamps sent over TLS. Log signatures need separate verification.')]
  ]),'trust')
  }
@@ -115,6 +136,6 @@ export function diagnostics(lang:Lang,r:Report,offline=false){
  content+=section(h?t('Verifierad certifikatkedja','Verified certificate path'):t('X.509-fält','X.509 fields'),'Layers3',cards,'certificates')
  }
  const foot=h?common:t('Filkontrollen verifierar inte tillit, värdnamn, spärrstatus eller en förhandlad session.','File inspection does not verify trust, hostname, revocation status or a negotiated session.')
- const nav=offline?'':`<div class="reportlinks">${h?`<a href="#handshake">TLS</a><a href="#trust">${t('Validering','Validation')}</a>`:''}<a href="#certificates">${t('Certifikat','Certificates')}</a><a href="#plan">${t('Åtgärder','Actions')} ${icon('ArrowDown',15)}</a></div>`
+ const nav=offline?'':`<div class="reportlinks">${extra?`<a href="#profiles">${t('Profiler','Profiles')}</a><a href="#inspection">${t('Granskning','Inspection')}</a>`:''}${h?`<a href="#handshake">TLS</a><a href="#trust">${t('Validering','Validation')}</a>`:''}<a href="#certificates">${t('Certifikat','Certificates')}</a><a href="#plan">${t('Åtgärder','Actions')} ${icon('ArrowDown',15)}</a></div>`
  return `<section class="diagnostics panel">${heading}${summary}${nav}${content}<p class="feedback">${foot}</p></section>`
 }

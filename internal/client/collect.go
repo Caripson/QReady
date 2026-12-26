@@ -16,7 +16,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 )
 
 var errInput = errors.New("input")
@@ -150,17 +149,11 @@ func validHost(host string) bool {
 
 // One ordinary handshake, default certificate verification and no HTTP request.
 func connect(ctx context.Context, address string, cfg *tls.Config) report {
-	start := time.Now()
-	d := net.Dialer{Timeout: 7 * time.Second, FallbackDelay: -1}
-	raw, err := d.DialContext(ctx, "tcp", address)
-	dialed := time.Now()
-	var conn *tls.Conn
-	if err == nil {
-		defer raw.Close()
-		conn = tls.Client(raw, cfg)
-		err = conn.HandshakeContext(ctx)
-	}
-	ready := time.Now()
+	return connectWithDetails(ctx, address, cfg, false)
+}
+
+func connectWithDetails(ctx context.Context, address string, cfg *tls.Config, advanced bool) report {
+	x, err := negotiate(ctx, address, cfg)
 	at := now()
 	if err != nil {
 		reason, validation := "failed", "unknown"
@@ -187,22 +180,26 @@ func connect(ctx context.Context, address string, cfg *tls.Config) report {
 		}
 		return build([]observation{{"A", "tls-group", "unknown", "agreement", "", at, reason}, {"A", "tls-signature", "unknown", "signature", "", at, reason}}, at, "tls", client{Group: true, Validation: validation, Error: detail})
 	}
-	defer conn.Close()
-	s := conn.ConnectionState()
-	c := sessionInfo(s, conn.RemoteAddr(), dialed.Sub(start), ready.Sub(dialed))
-	group := s.CurveID.String()
-	switch s.CurveID {
+	s := x.state
+	c := sessionInfo(s, x.remote, x.tcp, x.handshake)
+	if advanced {
+		c.Advanced = examine(ctx, address, cfg, x)
+	}
+	return collectedTLS(c, groupName(s.CurveID), at)
+}
+func groupName(id tls.CurveID) string {
+	switch id {
+	case 0:
+		return ""
 	case tls.CurveP256:
-		group = "P-256"
+		return "P-256"
 	case tls.CurveP384:
-		group = "P-384"
+		return "P-384"
 	case tls.CurveP521:
-		group = "P-521"
+		return "P-521"
+	default:
+		return id.String()
 	}
-	if s.CurveID == 0 {
-		group = ""
-	}
-	return collectedTLS(c, group, at)
 }
 func collectedTLS(c client, group, at string) report {
 	reason := ""

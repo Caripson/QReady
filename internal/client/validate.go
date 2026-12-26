@@ -138,7 +138,7 @@ func validEvidence(r report) bool {
 	case "inventory":
 		return validInventory(r)
 	case "file":
-		return len(c.Chain) == 1 && validChain(c, at, false) && !c.Group && c.Handshake == nil && c.Protocol == "" && c.Error == "" && c.Validation == "" &&
+		return c.Advanced == nil && len(c.Chain) == 1 && validChain(c, at, false) && !c.Group && c.Handshake == nil && c.Protocol == "" && c.Error == "" && c.Validation == "" &&
 			slices.Equal(r.Excluded, []string{"trust", "connection"}) && len(rows) == 2 && matches("cert-key", "certificate", "key", c.Key, "") && matches("cert-signature", "certificate", "signature", c.Signature, "")
 	case "tls":
 		if len(r.Excluded) != 0 || !c.Group {
@@ -159,9 +159,64 @@ func validEvidence(r report) bool {
 		if group != "" && !isKnown("agreement", group) || strings.Contains(group, "MLKEM") && c.Protocol != "TLS 1.3" {
 			return false
 		}
+		if c.Advanced != nil && !validAdvanced(c, group) {
+			return false
+		}
 		expected := collectedTLS(c, group, r.MeasuredAt)
 		return reflect.DeepEqual(expected.Observations, r.Observations)
 	default:
 		return false
 	}
+}
+
+// No free-form host, certificate, error or protocol fields in an exported run.
+func validAdvanced(c client, group string) bool {
+	a, h := c.Advanced, c.Handshake
+	if len(a.Profiles) != 1+len(profiles) || !slices.Contains([]string{"exact", "wildcard", "other"}, a.NameMatch) ||
+		!slices.Contains([]string{"absent", "good", "revoked", "unknown", "invalid", "stale"}, a.OCSP) ||
+		(a.OCSP != "absent") != h.OCSPStapled || a.NameMatch == "wildcard" && c.Chain[0].Wildcards == 0 ||
+		a.NameMatch == "exact" && c.Chain[0].DNSNames <= c.Chain[0].Wildcards {
+		return false
+	}
+	first := a.Profiles[0]
+	if first.ID != "default" || first.Status != "ok" || first.Certificate != "same" || first.Protocol != c.Protocol || first.Cipher != h.Cipher || first.Group != group || first.ALPN != h.ALPN || first.Retry != h.HelloRetry {
+		return false
+	}
+	if a.CertificateBytes < 1 || a.CertificateBytes > first.Received || a.Extra < 0 || a.Extra > 200000 || a.Missing < 0 || a.Missing > max(0, len(c.Chain)-2) {
+		return false
+	}
+	n := max(1, len(c.Chain)-1) - a.Missing + a.Extra
+	if a.AnchorSent {
+		if len(c.Chain) == 1 {
+			return false
+		}
+		n++
+	}
+	if n != h.Presented {
+		return false
+	}
+	for i, p := range a.Profiles {
+		if i > 0 && p.ID != profiles[i-1].name || p.Millis < 0 || p.Millis > 200000 || p.Sent < 0 || p.Received < 0 || p.Sent > 1<<24 || p.Received > 1<<24 {
+			return false
+		}
+		if p.Status != "ok" {
+			if !slices.Contains([]string{"alert", "certificate", "timeout", "failed", "skipped"}, p.Status) ||
+				p.Certificate != "" || p.Protocol != "" || p.Group != "" || p.Cipher != "" || p.Retry || p.ALPN != "" ||
+				p.Status == "skipped" && (p.Millis > 0 || p.Sent > 0 || p.Received > 0) {
+				return false
+			}
+			continue
+		}
+		if p.Sent == 0 || p.Received == 0 || p.Certificate != "same" && p.Certificate != "different" ||
+			!validHandshake(client{Protocol: p.Protocol, Handshake: &handshake{Cipher: p.Cipher, ALPN: p.ALPN, Family: h.Family, Presented: 1}}) {
+			return false
+		}
+		if i > 0 {
+			spec := profiles[i-1]
+			if p.Protocol != tls.VersionName(spec.version) || !slices.ContainsFunc(spec.groups, func(id tls.CurveID) bool { return groupName(id) == p.Group }) {
+				return false
+			}
+		}
+	}
+	return true
 }

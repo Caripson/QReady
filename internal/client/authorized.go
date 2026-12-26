@@ -17,22 +17,43 @@ type DNS interface {
 
 func PublicName(h string) bool { return !blockedHost(h) }
 
-// Target can only be obtained through successful proof and address checks.
+// A Target holds one pinned public address. Only verified targets allow extra diagnostics.
 type Target struct {
-	host    string
-	address netip.Addr
-	elapsed time.Duration
+	host     string
+	address  netip.Addr
+	elapsed  time.Duration
+	verified bool
 }
 
-func Prove(ctx context.Context, resolver DNS, host, token string) (Target, string) {
-	if blockedHost(host) || token == "" {
+func Basic(ctx context.Context, resolver DNS, host string) (Target, string) {
+	if blockedHost(host) {
+		return Target{}, "blocked"
+	}
+	return resolvePublic(ctx, resolver, host, time.Now(), false)
+}
+
+func Prove(ctx context.Context, resolver DNS, host, record string) (Target, string) {
+	if blockedHost(host) || record == "" {
 		return Target{}, "blocked"
 	}
 	start := time.Now()
 	names, err := resolver.LookupTXT(ctx, "_qready."+host+".")
-	if err != nil || len(names) > 32 || !slices.Contains(names, token) {
+	if err != nil || len(names) > 32 || !slices.Contains(names, record) {
 		return Target{}, "proof"
 	}
+	return resolvePublic(ctx, resolver, host, start, true)
+}
+
+// Recheck only follows a server-side account and hostname approval. Resolve
+// from scratch for each connection, even if a TXT lookup is no longer needed.
+func Recheck(ctx context.Context, resolver DNS, host string, until time.Time) (Target, string) {
+	if blockedHost(host) || !time.Now().Before(until) {
+		return Target{}, "blocked"
+	}
+	return resolvePublic(ctx, resolver, host, time.Now(), true)
+}
+
+func resolvePublic(ctx context.Context, resolver DNS, host string, start time.Time, verified bool) (Target, string) {
 	var first []netip.Addr
 	for i := 0; i < 2; i++ {
 		answers, err := resolver.LookupNetIP(ctx, "ip", host+".")
@@ -51,15 +72,15 @@ func Prove(ctx context.Context, resolver DNS, host, token string) (Target, strin
 			return Target{}, "blocked"
 		}
 	}
-	return Target{host, first[0], time.Since(start)}, ""
+	return Target{host, first[0], time.Since(start), verified}, ""
 }
 
 // No HTTP or redirects. Never pass a DNS name to the network dialer.
-func (target Target) Measure(ctx context.Context) any {
-	if blockedHost(target.host) || !publicAddress(target.address) {
+func (target Target) Measure(ctx context.Context, advanced bool) any {
+	if advanced && !target.verified || blockedHost(target.host) || !publicAddress(target.address) {
 		return nil
 	}
-	r := connect(ctx, net.JoinHostPort(target.address.String(), "443"), &tls.Config{ServerName: target.host, MinVersion: tls.VersionTLS12, NextProtos: []string{"h2", "http/1.1"}})
+	r := connectWithDetails(ctx, net.JoinHostPort(target.address.String(), "443"), &tls.Config{ServerName: target.host, MinVersion: tls.VersionTLS12, NextProtos: []string{"h2", "http/1.1"}}, advanced)
 	if r.Client.Handshake != nil {
 		r.Client.Handshake.DNSms = target.elapsed.Milliseconds()
 	}

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {demo,coverage,secondDemo} from '../core/model'
 import {parseReport,cbom,inspectBytes} from '../core/files'
 import {parseCertificate} from '../core/cert'
+import {advancedEvidence} from '../site/advanced'
 const at='2026-12-27T00:00:00Z'
 const pem=readFileSync('fixtures/example.pem')
 const der=Buffer.from(pem.toString().split('-----')[2],'base64')
@@ -57,4 +58,32 @@ test('QR-18 QR-31 reject contradictory or relabelled evidence',()=>{
  assert.throws(()=>parse({...d,client:{...d.client,group:false}}))
  assert.throws(()=>parse({...d,client:{...d.client,chain:[{...d.client.chain![0],signature:'private.marker'}]}}))
  assert.deepEqual(parse(parseCertificate(pem,at)),parseCertificate(pem,at))
+})
+
+test('QR-38 the six profile results are separate from the default handshake and reject mixed evidence',()=>{
+ const d=demo()
+ const tls={...d,scope:'tls' as const,observations:d.observations.filter(o=>o.control.startsWith('tls-')),assessments:d.assessments.filter(o=>o.control.startsWith('tls-'))}
+ const advanced=JSON.parse(readFileSync('fixtures/advanced.json','utf8'))
+ const load=(extra:unknown)=>parse({...tls,client:{...tls.client,advanced:extra}})
+ const r=load(advanced)
+ assert.deepEqual(r.assessments,tls.assessments)
+ const summary=advancedEvidence('sv',r)!
+ assert.equal(summary.hybrid,2)
+ assert.equal(summary.profiles[0].selected,'TLS 1.3 · X25519MLKEM768 · HTTP/2')
+ assert.equal(summary.profiles[1].selected,'TLS 1.3 · HTTP/2')
+ const interrupted=structuredClone(advanced)
+ interrupted.profiles[1]={...interrupted.profiles[3],id:interrupted.profiles[1].id,status:'timeout'}
+ assert.equal(advancedEvidence('en',load(interrupted))!.hybrid,2)
+ assert.equal(r.client.advanced?.profiles[5].cipher,'TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256')
+ for(const invalid of [{nameMatch:'wildcard'},{missing:8},{extra:1},{ocsp:'absent'},{ocsp:'marker'},{anchorSent:true},{certificateBytes:999999},{profiles:[]},{hostname:'private.marker'}]){
+  assert.throws(()=>load({...advanced,...invalid}))
+ }
+ for(const [index,patch] of [[0,{group:'X25519'}],[0,{certificate:'different'}],[1,{id:'classic13'}],[2,{group:'X25519MLKEM768'}],[3,{status:'ok'}],[3,{status:'skipped'}],[3,{protocol:'TLS 1.3'}],[4,{group:'X25519MLKEM768'}],[5,{protocol:'TLS 1.3'}],[5,{cipher:'unscoped'}]] as const){
+  const copy=structuredClone(advanced)
+  Object.assign(copy.profiles[index],patch)
+  assert.throws(()=>load(copy))
+ }
+ assert.throws(()=>parse({...d,client:{...d.client,advanced}}))
+ const cert=parseCertificate(pem,at)
+ assert.throws(()=>parse({...cert,client:{...cert.client,advanced}}))
 })

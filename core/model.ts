@@ -1,5 +1,5 @@
 import exampleClient from '../fixtures/session.json'
-import type {ChainItem,Handshake} from './details'
+import type {ChainItem,Handshake,Advanced} from './details'
 import rules from '../rules/assessment.json'
 import example from '../fixtures/demo.json'
 import {checksum} from '../.generated/checksum'
@@ -22,7 +22,7 @@ export interface Assessment extends Observation {
 }
 export type Scope='demo'|'tls'|'file'|'inventory'|'cbom'
 export interface Client {
- chain?:ChainItem[];handshake?:Handshake;error?:string;
+ chain?:ChainItem[];handshake?:Handshake;advanced?:Advanced;error?:string;
  group:boolean; protocol?:string; validation?:'valid'|'invalid'|'unknown'; 
  key?:string; signature?:string; notBefore?:string; notAfter?:string
 }

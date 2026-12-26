@@ -1,7 +1,7 @@
 import {emptyDkim} from './assets/dkim'
 import {dkimView} from './dkim'
 import type {Offer} from './assets/browser'
-import {domainIntro} from './domain'
+import {domainIntro,hostedStatus} from './domain'
 import {type T,type Lang,type Page,type Check,type Icon,checks,ui,icon,card,button,fold,url} from './shared'
 import {type Quick,type Task,type Report,type Answer,answer,blank,plan,technicalPlan,demo,coverage} from '../core/model'
 import {type Edits,field,reportView,supplier,planHTML,comparison} from './report'
@@ -30,7 +30,7 @@ export function catalogue(lang:Lang){
  }).join('')}${start?card(lang,'dkim','KeyRound',n.dkim,t('Kontrollera om en RSA- eller Ed25519-nyckel för e-postsignering finns i DNS. Du kan också granska ett offentligt TXT-värde offline.','Check for an RSA or Ed25519 mail signing key in DNS. You can also inspect a public TXT value offline.'),'1 min · DKIM','blue'):''}</div>`).join('')}`
 }
 export function empty(){
- return {dkim:emptyDkim(),browserView:false,offer:undefined as Offer|undefined,session:'',sessionUntil:0,checkURL:'',verifyURL:'',remaining:0,resetAt:0,host:'',authorized:false,challenge:'',expires:0,quick:blank(),step:0,done:false,answers:[] as number[],flags:[] as number[],edits:{} as Edits,day:new Date().toISOString().slice(0,10),report:undefined as Report|undefined,previous:undefined as Report|undefined,issue:'',reading:false,skipped:false,custom:false,info:''}
+ return {dkim:emptyDkim(),browserView:false,mode:'basic' as 'basic'|'advanced',offer:undefined as Offer|undefined,session:'',sessionUntil:0,verifiedUntil:0,checkURL:'',verifyURL:'',remaining:0,resetAt:0,host:'',authorized:false,record:'',recordExpires:0,challenge:'',expires:0,quick:blank(),step:0,done:false,answers:[] as number[],flags:[] as number[],edits:{} as Edits,day:new Date().toISOString().slice(0,10),report:undefined as Report|undefined,previous:undefined as Report|undefined,issue:'',reading:false,skipped:false,custom:false,info:''}
 }
 export type State=ReturnType<typeof empty>
 export function activeTasks(id:Page,s:State):Task[]{
@@ -93,7 +93,7 @@ export function renderExercise(lang:Lang,id:Page,s:State){
  const {t,link,cta}=ui(lang)
  if(id==='dkim')return dkimView(lang,s)
  const start=controls(lang,id,s)
- if(id==='home')return s.report?`<div class="wrap inner live"><div class="live-head"><h1 data-focus tabindex="-1">${e(s.host)}</h1><div class="actions">${button('reset',icon('RotateCcw',17)+t('Nytt test','New test'),'btn secondary small')}${button('pdf',icon('Download',18)+t('Hämta PDF','Get PDF'),'btn primary small')}</div></div>${reportView(lang,s.report)}${planSection(lang,id,s)}</div>`:domainIntro(lang,s)
+ if(id==='home')return s.report?`<div class="wrap inner live"><div class="live-head"><h1 data-focus tabindex="-1">${e(s.host)}</h1><div class="actions">${button('reset',icon('RotateCcw',17)+t('Nytt test','New test'),'btn secondary small')}${button('pdf',icon('Download',18)+t('Hämta PDF','Get PDF'),'btn primary small')}</div></div>${hostedStatus(lang,s)}${reportView(lang,s.report)}${planSection(lang,id,s)}</div>`:domainIntro(lang,s)
  if(id==='p1')return start+p1(lang,s)
  if(id==='report')return start+reportView(lang,demo())+planSection(lang,id,s)+fold(t('Fråga om arkivet och integrationen','Ask about the archive and integration'),supplier(lang,s.edits))+`<div class="actions">${cta('t2',t('Öppna egen rapport','Open your own report'),'secondary')}${cta('t4',undefined,'plain')}</div>`
  if(id==='ask')return start+supplier(lang,s.edits)

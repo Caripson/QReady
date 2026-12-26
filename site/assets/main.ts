@@ -1,6 +1,6 @@
 import {cancelDkim,dkimAction,updateDkim} from './dkim'
 import {cancelBrowser,inspectBrowser} from './browser'
-import {clearProof,signOut} from './auth'
+import {clearProof,signedIn,signOut} from './auth'
 import {cancelHandoff,handoff,receiveHost} from './handoff'
 import {cancelCheck,scan} from './measure'
 import {type Lang,type Page,type Check,base,ui,url,isInteractive,button,icon,checks} from '../shared'
@@ -53,8 +53,15 @@ function refresh(focus?:string){
   if(focus==='step')container.scrollIntoView({block:'start'})
  }
 }
-function reset(){
- stop();state=empty();dirty=false;refresh('step')
+function reset(keepLogin=false){
+ stop()
+ const previous=state
+ state=empty()
+ if(keepLogin&&signedIn(previous)){
+  const {session,sessionUntil,checkURL,remaining,resetAt}=previous
+  Object.assign(state,{session,sessionUntil,checkURL,remaining,resetAt})
+ }
+ dirty=false;refresh('step')
 }
 function confirmLeave(fn:()=>void){
  if(!dirty&&!state.reading){fn();return}
@@ -197,7 +204,7 @@ document.addEventListener('click',async ev=>{
   dkimAction(act,state,refresh)
   return
  }
- if(act==='reset'||act==='cancel'){confirmLeave(()=>{reset();if(act==='cancel')location.assign(url(lang,'checks'))});return}
+ if(act==='reset'||act==='cancel'){confirmLeave(()=>{reset(id==='home'&&act==='reset');if(act==='cancel')location.assign(url(lang,'checks'))});return}
  if(act==='browser-view'||act==='domain-view'){
  stop()
  state.issue=''
@@ -206,17 +213,17 @@ document.addEventListener('click',async ev=>{
  refresh(act);return
  }
  if(act==='browser-test'){await inspectBrowser(state,refresh);return}
- if(act==='scan'){
+ if(act==='scan'||act==='retest'){
+ if(act==='retest'&&(!state.report||!state.session||!state.remaining))return
  const current=state
  cancelHandoff()
  await scan(current,refresh)
- if(current===state)dirty=!!state.report||!!state.challenge
+ if(current===state)dirty=!!state.report
  return
  }
- if(act==='logout'){signOut(state);state.issue='';state.authorized=false;dirty=false;refresh('scan');return}
+ if(act==='logout'){signOut(state);state.issue='';state.authorized=false;dirty=!!state.report;refresh(state.report?'step':'scan');return}
  if(act==='handoff'){handoff(lang,state,refresh);return}
  if(act==='cancel-scan'){cancelCheck();state.reading=false;refresh('scan');return}
- if(act==='new-challenge'){clearProof(state);state.issue='';refresh('scan');return}
  if(act==='demo'){load(0);return}
  if(act==='printTemplate'){printPage(true);return}
  if(act==='print'||act==='export'||act==='txt'||act==='sheet'||act==='pdf'){preview(lang,id,state,act);return}
@@ -242,11 +249,18 @@ document.addEventListener('click',async ev=>{
 document.addEventListener('input',ev=>{
  const el=ev.target as HTMLInputElement
  if(id==='dkim'&&el.id.startsWith('dkim-')){updateDkim(el,state.dkim);return}
+ if(id==='home'&&el.name==='check-mode'&&el.checked&&!state.reading&&!state.report){
+  if(el.value!=='basic'&&el.value!=='advanced')return
+  state.mode=el.value;state.issue='';state.authorized=false;state.verifiedUntil=0
+  clearProof(state);cancelHandoff();refresh()
+  document.getElementById('mode-'+el.value)?.focus({preventScroll:true})
+  return
+ }
  if(el.id==='domain-input'){
  cancelHandoff()
- const challenge=state.challenge
+ const pending=state.record
  state.host=el.value;state.issue='';clearProof(state);dirty=false
- if(challenge){
+ if(pending||state.authorized){
  state.authorized=false;refresh()
  const input=document.querySelector<HTMLInputElement>('#domain-input')!
  input.focus();input.setSelectionRange(el.selectionStart,el.selectionEnd)

@@ -1,3 +1,4 @@
+import {profileIds} from './details'
 import {demo,secondDemo,type Report} from './model'
 
 // AJV covers shape and size. Check links between the evidence, scope, TLS
@@ -13,6 +14,7 @@ function check(condition:unknown):asserts condition{
 }
 export function checkConsistency(r:Report){
  const c=r.client, h=c.handshake, chain=c.chain??[], leaf=chain[0]
+ if(c.advanced)check(r.scope==='tls'&&h&&c.validation==='valid')
  const obs=r.observations
  const at=Date.parse(r.measuredAt)
  check(Number.isFinite(at)&&Number.isFinite(Date.parse(r.assessedAt))&&at<=Date.parse(r.assessedAt))
@@ -54,6 +56,28 @@ export function checkConsistency(r:Report){
  check(chain.every(cert=>Date.parse(cert.notBefore)<=at&&at<=Date.parse(cert.notAfter)))
  check((c.protocol==='TLS 1.3')===/^TLS_(AES|CHACHA20)/.test(h.cipher))
  if(g.value.includes('MLKEM'))check(c.protocol==='TLS 1.3')
+ if(c.advanced){
+  const a=c.advanced,first=a.profiles[0]!
+  check(first.status==='ok'&&first.certificate==='same'&&first.group===g.value&&first.protocol===c.protocol&&first.alpn===h.alpn&&first.cipher===h.cipher&&first.retry===h.helloRetry)
+  check(a.nameMatch!=='wildcard'||leaf.wildcards>0)
+  check(a.nameMatch!=='exact'||leaf.dnsNames>leaf.wildcards)
+  check(a.certificateBytes<=first.received&&(a.ocsp!=='absent')===h.ocspStapled)
+  check(a.missing<=Math.max(0,chain.length-2)&&(!a.anchorSent||chain.length>1))
+  check(h.presented===Math.max(1,chain.length-1)-a.missing+Number(a.anchorSent)+a.extra)
+  for(const [i,p] of a.profiles.entries()){
+   check(p.id===profileIds[i])
+   if(p.status!=='ok'){
+    check(!p.protocol&&!p.group&&!p.cipher&&!p.alpn&&!p.certificate&&!p.retry)
+    if(p.status==='skipped')check(!p.ms&&!p.sent&&!p.received)
+    continue
+   }
+   check(p.protocol&&p.cipher&&p.certificate&&p.sent&&p.received)
+   check((p.protocol==='TLS 1.3')===/^TLS_(AES|CHACHA20)/.test(p.cipher))
+   if(i>0)check(p.protocol===(p.id==='classic12'?'TLS 1.2':'TLS 1.3'))
+   if(i>0&&i<4)check(p.group===p.id)
+   if(i>=4)check(p.group&&!p.group.includes('MLKEM'))
+  }
+ }
  check(obs.every(o=>['tls-group','tls-signature','session-cipher','session-hash'].includes(o.control)))
  for(const [id,use] of [['session-cipher','symmetric'],['session-hash','hash']]){
   const o=item(id)

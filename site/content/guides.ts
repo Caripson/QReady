@@ -1,5 +1,5 @@
 import type {Lang,Page} from '../shared'
-import {ui,fold,icon,guidePages,card} from '../shared'
+import {ui,fold,icon,guidePages,card,source} from '../shared'
 export type Guide=typeof guidePages[number]
 type Entry=[number,string,string,string,string,string,Page]
 export function guides(lang:Lang):Record<Guide,Entry>{
@@ -43,5 +43,13 @@ export function guideArticle(lang:Lang,id:Guide){
  const {t,link,cta}=ui(lang)
  const [time,audience,need,body,result,pitfall,next]=guides(lang)[id]
  return `<div class="reading"><div class="facts"><span>${icon('Clock3')}${time} min</span><span>${icon('UserRound')}${audience}</span></div><p>${need}</p><h2>${t('Så gör du','What to do')}</h2><p>${body}</p><h2>${t('Exempel','Example')}</h2><p>${result}</p>${fold(t('Vanligt misstag','Common mistake'),pitfall,true)}
- <div class="actions">${cta(next)}<button class="btn secondary js" data-action="print-page">${icon('Printer')}${t('Skriv ut','Print')}</button></div><p class="muted">${t('Källkontroll 26 december 2026','Sources checked 26 December 2026')} · ${link('method')} · ${link('sources')}</p></div>`
+ ${id==='tls'?`<h2>${t('Grundtest eller fördjupat test?','Basic or advanced test?')}</h2>
+ <p>${t('Välj Grundtest för att se vad standardklienten förhandlar på port 443. Det räcker med en publik domän och GitHub-inloggning. Fördjupat test kräver din behörighet och en tillfällig TXT-post under _qready för exakt det värdnamn som ska testas.','Choose Basic test to see what the default client negotiates on port 443. You only need a public domain and GitHub sign-in. Advanced testing requires your permission and a temporary TXT record at _qready below the exact hostname being checked.')}</p>
+ <p>${t('Du har sju dygn på dig att lägga in posten. När QReady har verifierat den kan du ta bort den och göra om testet med samma konto under sju dygn. Båda lägena delar på fem tester under sju rullande dygn.','You have seven days to publish the record. Once QReady verifies it, you can remove it and retest with the same account for seven days. Both modes share five tests in seven rolling days.')}</p>
+ <h2>${t('Så läser du de sex profilerna','How to read the six profiles')}</h2>
+ <p>${t('Efter en godkänd standardanslutning testas tre hybridgrupper var för sig i TLS 1.3. Därefter provas TLS 1.3 med klassiska grupper och TLS 1.2. Resultaten gäller en adress och en tidpunkt. Ett TLS-larm visar att motparten avbröt förhandlingen. Vid timeout är stödet okänt.','After the default connection succeeds, three hybrid groups are each offered separately in TLS 1.3. Two further checks offer traditional groups in TLS 1.3 and TLS 1.2. Results apply to one address at one time. A TLS alert means the peer stopped the handshake. A timeout leaves support unknown.')}</p>
+ <p>${t('Kontrollera sedan ordning och innehåll i certifikatkedjan. Den första giltighetstid som löper ut avser server- eller mellancertifikat. Ett eventuellt OCSP-svar kontrolleras lokalt. Ingen länk i certifikatet öppnas.','Next, review the order and contents of the certificate chain. First expiry covers the server and intermediate certificates. Any stapled OCSP response is checked locally. No certificate links are opened.')}</p>
+ <p>${source('rfc10024','RFC 10024')} · ${source('tls13','RFC 9846')} · ${source('tlsNames','RFC 9525')} · ${source('ocsp','RFC 6960')}</p>
+ <p>${link('home',t('Välj test på startsidan','Choose a test on the home page'))}</p>`:''}
+ <div class="actions">${cta(next)}<button class="btn secondary js" data-action="print-page">${icon('Printer')}${t('Skriv ut','Print')}</button></div><p class="muted">${id==='tls'?t('Källkontroll 27 december 2026','Sources checked 27 December 2026'):t('Källkontroll 26 december 2026','Sources checked 26 December 2026')} · ${link('method')} · ${link('sources')}</p></div>`
 }

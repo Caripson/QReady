@@ -1,3 +1,4 @@
+import {advancedEvidence} from '../advanced'
 import type {MailEvidence} from '../dkim'
 import {PDFDocument,PDFPage,PDFFont,rgb,type RGB} from 'pdf-lib'
 import fontkit from '@pdf-lib/fontkit'
@@ -81,7 +82,7 @@ export async function pdfReport(input:Source,fonts:Fonts){
    }
    for(const [x,pos] of [[420,105],[504,67],[563,85]])page.drawCircle({x,y:height-pos,size:2.5,color:mint})
    brand(26,true)
-   const coverType=mail?'DKIM    /    '+mail.mode.toUpperCase():previous?t('JÄMFÖRELSE','COMPARISON'):r?.scope==='demo'?t('FIKTIVT EXEMPEL','FICTIONAL EXAMPLE'):r?.scope==='tls'?t('TEKNISK TLS-RAPPORT','TECHNICAL TLS REPORT'):r?t('TEKNISK RAPPORT','TECHNICAL REPORT'):t('SJÄLVSKATTNING','SELF-ASSESSMENT')
+   const coverType=mail?'DKIM    /    '+mail.mode.toUpperCase():previous?t('JÄMFÖRELSE','COMPARISON'):r?.scope==='demo'?t('FIKTIVT EXEMPEL','FICTIONAL EXAMPLE'):r?.client.advanced?t('FÖRDJUPAT TLS-TEST','ADVANCED TLS TEST'):r?.scope==='tls'?t('TEKNISK TLS-RAPPORT','TECHNICAL TLS REPORT'):r?t('TEKNISK RAPPORT','TECHNICAL REPORT'):t('SJÄLVSKATTNING','SELF-ASSESSMENT')
    text(coverType,left,65,9,bold,mint)
    const shown=length(title,bold,27)<=345?title:mail?t('DKIM-rapport','DKIM report'):t('TLS-rapport','TLS report')
    text(shown,left,79,27,bold,white)
@@ -138,7 +139,7 @@ export async function pdfReport(input:Source,fonts:Fonts){
  }
  if(r){
   const c=r.client,h=c.handshake,leaf=c.chain?.[0]
-  const counts=coverage(r)
+  const counts=coverage(r),extra=advancedEvidence(lang,r)
   if(!previous){
    if(h&&keyAgreement(r)==='hybrid'){
     note(t('Nyckelutbyte med postkvantstöd','Post-quantum key exchange'),t('Anslutningen använde ett hybridnyckelutbyte. Certifikatets signatur bedöms separat.','This connection used hybrid key agreement. The certificate signature is assessed separately.'))
@@ -182,18 +183,52 @@ export async function pdfReport(input:Source,fonts:Fonts){
   }
   if(r.scope==='demo'&&r.observations.some(x=>x.control==='legacy'))note(t('Skyddstid · 10 år','Protection period · 10 years'),t('Underlag saknas för arkivet och den äldre integrationen. Be leverantören om ett avgränsat prov och en tidplan.','The archive and legacy integration lack evidence. Request a scoped test and timeline from the supplier.'))
   if(r.scope==='tls'||r.scope==='demo'){
-   const caution=t('En enda anslutning med en klient. Övriga protokoll, klienter och lagrad information är inte testade.','One connection with one client. Other protocols, clients and data at rest remain untested.')
+   const caution=extra?t('Resultatet ovan gäller standardklienten. På nästa sida jämförs klientprofiler mot samma server på port 443.','The results above cover the default client. The next page compares client profiles on the same server on port 443.'):t('En enda anslutning med en klient. Övriga protokoll, klienter och lagrad information är inte testade.','One connection with one client. Other protocols, clients and data at rest remain untested.')
    ensure(38);y=paragraph(caution,left,y,span,9.5)+10
   }
+  if(extra){
+   add()
+   section(t('Klientjämförelse','Client comparison'))
+   note(extra.summary,extra.overview)
+   for(const [i,p] of extra.profiles.entries()){
+    const top=p.status==='ok'?p.selected:p.reason
+    const caption=p.status==='ok'?p.cipher+'   /   '+t('Certifikat','Certificate')+' · '+p.cert+'   /   HRR · '+p.retryText:''
+    const size=caption&&length(caption,normal,9)>span-28?8:9
+    const bh=50+lines(top,span-28,9.5).length*13
+    ensure(bh+8)
+    box(left,y,span,bh,fog);box(left,y,2,bh,p.status==='ok'?teal:blue)
+    text('0'+(i+1)+'   '+p.label,left+14,y+8,10.5,bold,ink)
+    rightText(p.outcome,right-12,y+8,10,bold,p.status==='ok'?teal:blue)
+    rightText(p.time+'    /    '+p.traffic,right-120,y+9,9,normal,muted)
+    paragraph(top,left+14,y+26,span-28,9.5,normal,ink,1.35)
+    if(caption)text(caption,left+14,y+43,size,normal,muted)
+    y+=bh+7
+   }
+   y=paragraph(extra.note+' '+extra.timeNote,left,y+4,span,9.5)+9
+   y=paragraph(t('HRR avser HelloRetryRequest. Certifikatet jämförs med standardklientens servercertifikat. Hybridgrupper enligt RFC 10024.','HRR means HelloRetryRequest. The certificate is compared with the default client’s server certificate. Hybrid groups per RFC 10024.'),left,y,span,9.5)+8
+   add()
+   section(t('Fördjupad certifikatkontroll','Certificate inspection'))
+   for(const [label,value] of extra.checks)row(label,value)
+   y=paragraph(extra.caveat,left,y+10,span,9.5)+16
+   if(extra.advice.length){
+    section(t('Följ upp','Follow up'))
+    for(const item of extra.advice){
+     ensure(lines(item,span-22,10).length*15+10)
+     box(left,y+4,5,5,teal)
+     y=paragraph(item,left+15,y,span-22,10,normal,ink)+8
+    }
+    y+=12
+   }
+  }
   if(h||leaf){
-   if(y>330)add()
+   if(y>(extra?500:330))add()
    if(h){
-    section(t('TLS-förhandling','TLS handshake'))
+    section(extra?t('TLS-förhandling · standardklient','TLS handshake · default client'):t('TLS-förhandling','TLS handshake'))
     row(t('Kryptosvit','Cipher suite'),h.cipher)
     row(t('Nätverk','Network'),h.family+' · TCP 443')
     row('HelloRetryRequest',h.helloRetry?t('Ja','Yes'):t('Nej','No'))
     row(t('Återupptagen session','Resumed session'),h.resumed?t('Ja','Yes'):t('Nej','No'))
-    row('OCSP stapling',h.ocspStapled?t('Observerat','Present'):t('Ej observerat','Not observed'))
+    row('OCSP stapling',extra?extra.ocsp:h.ocspStapled?t('Observerat','Present'):t('Ej observerat','Not observed'))
     row(t('Skickade certifikat','Certificates sent'),String(h.presented))
     row(t('Tidsstämplar i TLS','Timestamps in TLS'),String(h.tlsScts))
     y+=18
@@ -213,7 +248,7 @@ export async function pdfReport(input:Source,fonts:Fonts){
      paragraph(uses,left+14,y+63,span-35,9,normal,ink)
      y+=bh+9
     }
-    const noteText=t('Spärrstatus och tidsstämplarnas signaturer har inte validerats.','Revocation status and timestamp signatures were not validated.')
+    const noteText=extra?t('Signaturerna på certifikatloggarnas tidsstämplar har inte verifierats.','Certificate transparency timestamp signatures were not validated.'):t('Spärrstatus och tidsstämplarnas signaturer har inte validerats.','Revocation status and timestamp signatures were not validated.')
     ensure(23);y=paragraph(noteText,left,y+3,span,9)+15
    }
   }

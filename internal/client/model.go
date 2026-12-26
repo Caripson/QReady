@@ -26,6 +26,7 @@ type assessment struct {
 	Status    string `json:"status"`
 }
 type client struct {
+	Advanced   *extended     `json:"advanced,omitempty"`
 	Handshake  *handshake    `json:"handshake,omitempty"`
 	Chain      []certDetails `json:"chain,omitempty"`
 	Error      string        `json:"error,omitempty"`

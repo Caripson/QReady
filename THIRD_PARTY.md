@@ -4,7 +4,7 @@ The original QReady symbol, illustration, page copy and translations are project
 
 CycloneDX 1.6 JSON schemas (including JSF and SPDX identifiers) from https://github.com/CycloneDX/specification/tree/1.6/schema under Apache-2.0. See LICENSE.
 
-Go standard library and runtime (local binaries only) carry the Go BSD licence in packaged notices.
+The Go runtime, standard library and [golang.org/x/crypto/ocsp v0.62.0](https://pkg.go.dev/golang.org/x/crypto@v0.62.0/ocsp) carry the Go BSD licence in docs/GO-LICENSE.txt and the packaged notices.
 
 ## Primer Octicons · mark-github-24 · MIT
 

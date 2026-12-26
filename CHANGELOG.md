@@ -1,9 +1,9 @@
 # Changelog · Ändringslogg
 
-## Pages · 2026-12-26
+## Pages · 2026-12-27
 
-- Optional hosted domain checks use GitHub sign-in, a temporary TXT record and a limit of five measurements per account in seven rolling days. The local client still works offline for file analysis and without sign-in for authorised network checks.
-- För domäntest på webben kan du logga in med GitHub och bekräfta domänen med en tillfällig TXT-post. Varje konto får starta fem tester under sju rullande dygn. Den lokala klienten fungerar som tidigare utan inloggning.
+- Sign in with GitHub for a single basic TLS connection, or verify a hostname by DNS for six TLS profiles, handshake sizes and certificate inspection. Both modes share five tests per account over seven rolling days. The TXT record and the subsequent verification each last seven days. The local client still works without sign-in.
+- Logga in med GitHub för ett grundtest med en TLS-anslutning eller verifiera domänen med DNS för sex TLS-profiler, trafikmängd och certifikatkontroll. Båda lägena delar på fem tester per konto under sju rullande dygn. Du har sju dygn på dig att lägga in TXT-posten och sju dygn för omtest efter verifiering. Den lokala klienten fungerar som tidigare utan inloggning.
 
 ## 0.1.0 · Preview · Förhandsversion
 
