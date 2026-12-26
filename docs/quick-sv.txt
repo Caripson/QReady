@@ -24,6 +24,10 @@ Domänkontrollen kräver tillstånd. Den gör DNS-uppslag och en TLS-anslutning
 till port 443. Namnet visas lokalt. Webbläsartestet läser bara ett lokalt
 ClientHello. Avsluta med Ctrl+C. Exportera via PDF-rapport eller Spara plan.
 
+Välj DKIM ovanför domänfältet för att kontrollera en DNS-nyckel. Använd
+d= och s= från signaturen i ett eget skickat mejl. Klistra aldrig in mejlet
+eller en privat nyckel. Testet läser publika poster via din DNS-tjänst.
+
 Demo fungerar utan nätverk. Öppna resultat/report.html. Två av fyra kontroller
 är bedömda. Arkiv och äldre integration saknar underlag. Öppna report.json i
 den lokala visaren. Befintliga mappar skrivs aldrig över.

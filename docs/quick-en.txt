@@ -24,6 +24,10 @@ An authorised domain check performs DNS resolution and one TLS connection
 to port 443. The name is shown locally. The browser test reads only the local
 ClientHello. Press Ctrl+C to stop. Export using PDF report or Save plan.
 
+Choose DKIM above the domain field to check a DNS key. Use d= and s= from
+the signature in a message you sent. Never paste the message or a private
+key. This check reads public records using your DNS resolver.
+
 Demo works offline. Open results/report.html. Two out of four checks are
 assessed. The archive and legacy integration lack evidence. Open report.json
 with the local viewer. Existing directories are never overwritten.

@@ -47,7 +47,7 @@ export function shortCase(lang:Lang){
 }
 export function platforms(lang:Lang){
  const {t,n,link}=ui(lang)
- return `<div class="grid trio platforms">${systems.map((s,i)=>`<article class="panel" data-os="${s}"><div class="cardtop">${icon((['Monitor','SquareTerminal','Terminal'] as const)[i],28)}<small>v${toolVersion}</small></div><h3>${n[s]}</h3><p>${['Intel / Apple Silicon · sh','x64 · PowerShell 7','x64 / arm64 · sh'][i]}</p>${link(s,t('Guide och verifiering','Guide and verification')+icon('ArrowRight',17),'textlink')}</article>`).join('')}</div>`
+ return `<div class="grid trio platforms">${systems.map((s,i)=>`<article class="panel" data-os="${s}"><div class="cardtop">${icon((['Monitor','SquareTerminal','Terminal'] as const)[i],28)}<small>v${toolVersion}</small></div><h3>${n[s]}</h3><p>${['Intel / Apple Silicon · sh','x64 · PowerShell 7','x64 / arm64 · sh'][i]}</p>${link(s,t('Hämta och verifiera','Download and verify')+icon('ArrowRight',17),'textlink')}</article>`).join('')}</div>`
 }
 export function home(lang:Lang){
  const {t,cta,link}=ui(lang)

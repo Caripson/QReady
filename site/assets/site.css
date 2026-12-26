@@ -162,6 +162,14 @@ small,.muted,.limit,.eyeline{font-size:.9rem;line-height:1.5;color:var(--sub)}
 .intro .lead{margin-top:17px;max-width:63ch}
 .limit{margin-top:-20px}
 .reading{max-width:760px}
+.client-build{padding:21px 22px 4px;margin:18px 0;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.client-build .cardtop{flex-wrap:wrap}
+.client-build h3{color:var(--ink);margin:0}
+.client-build .cardtop+p{margin:8px 0 0}
+.client-build details{border:0}
+.client-build summary{font-size:.96rem;color:var(--teal)}
+.client-build code{word-break:break-word}
+.client-build .code code{flex:1 1 32ch;min-width:0}
 .reading p{max-width:67ch}
 .reading h2,.inner>h2{margin:39px 0 15px;font-size:1.75rem}
 .reading p+.actions,.reading .actions+p,.reading .facts+p,.reading .timeline,.reading .feedback,.reading p+details,.inner .grid+.actions{margin-top:24px}
