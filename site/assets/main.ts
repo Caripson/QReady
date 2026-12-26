@@ -22,6 +22,13 @@ function stop(slot?:number){
  }
  state.reading=jobs.size>0
 }
+function setArtworkTheme(){
+ const dark=root.dataset.theme
+ if(!dark)return
+ for(const source of document.querySelectorAll<HTMLSourceElement>('picture.art source')){
+  source.media=dark==='dark'?'all':'not all'
+ }
+}
 function refresh(focus?:string){
  const container=mount()
  if(!container)return
@@ -34,7 +41,12 @@ function refresh(focus?:string){
  for(const selector of ['.files [aria-live]','#technical-result']){
  container.querySelector(selector)!.replaceWith(next.content.querySelector(selector)!)
  }
+ }else if(id==='home'&&container.querySelector('.hero-copy')&&!state.report){
+  const next=document.createElement('template')
+  next.innerHTML=view
+  container.querySelector('.hero-copy')!.replaceWith(next.content.querySelector('.hero-copy')!)
  }else container.innerHTML=view
+ setArtworkTheme()
  if(focus){
   const node=focus==='step'?container.querySelector<HTMLElement>('[data-focus],h2,h1'):container.querySelector<HTMLElement>('[data-action="'+focus+'"]')
   if(node){if(focus==='step')node.tabIndex=-1;node.focus({preventScroll:true})}
@@ -155,6 +167,7 @@ document.addEventListener('click',async ev=>{
  if(act==='theme'){
   const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches
   root.dataset.theme=dark?'light':'dark'
+  setArtworkTheme()
   return
  }
  if(act==='nav'){

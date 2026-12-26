@@ -26,6 +26,14 @@ for(const f of files){
  if(f.includes('/')&&f!=='auth/index.html')assert.equal(lang,f.split('/')[0])
  assert.equal(all('main').length,1)
  assert.equal(all('h1').length,1,f)
+ for(const x of nodes){
+ const alternatives=attr(x,'srcset')
+ if(!alternatives)continue
+ for(const part of alternatives.split(',')){
+ const [src,size]=part.trim().split(/\s+/)
+ assert.ok(src.startsWith(base)&&files.includes(src.slice(base.length))&&/^\d+w$/.test(size),src)
+ }
+ }
  for(const x of nodes)for(const k of ['href','src']){
  const v=attr(x,k)
  if(!v)continue

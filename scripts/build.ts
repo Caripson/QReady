@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 import service from '../site/service.json'
 import {build} from 'esbuild'
 import {readFileSync,writeFileSync,mkdirSync,cpSync,rmSync,existsSync,statSync} from 'node:fs'
@@ -21,6 +22,11 @@ mkdirSync(cache,{recursive:true})
 for (const dark of [false,true]){
  const path=cache+(dark?'/quantum-night.webp':'/quantum-day.webp')
  if(!existsSync(path)||statSync(path).mtimeMs<statSync('scripts/illustration.ts').mtimeMs)await illustration(cache,dark)
+ for(const width of [448,640]){
+  const target=path.replace('.webp','-'+width+'.webp')
+  if(!existsSync(target)||statSync(target).mtimeMs<statSync(path).mtimeMs)
+    await sharp(path).resize(width).webp({quality:79,alphaQuality:75,effort:5}).toFile(target)
+ }
 }
 cpSync(cache,dir,{recursive:true})
 cpSync('node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2',dir+'/dm-sans.woff2')

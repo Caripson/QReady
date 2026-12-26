@@ -4,7 +4,9 @@ import {demo,toolVersion} from '../core/model'
 import {reportList} from './report'
 
 export function artwork(){
- return `<div class="art" aria-hidden="true"><img src="${base}assets/quantum-day.webp" width="1120" height="936" alt="" class="day" fetchpriority="high"><img src="${base}assets/quantum-night.webp" width="1120" height="936" alt="" class="night" loading="lazy"></div>`
+ const sizes='(max-width: 760px) 86vw, (max-width: 1320px) 50vw, 680px'
+ const set=(theme:string)=>[448,640,1120].map(w=>base+'assets/quantum-'+theme+(w===1120?'':'-'+w)+'.webp '+w+'w').join(', ')
+ return `<picture class="art" aria-hidden="true"><source media="(prefers-color-scheme: dark)" sizes="${sizes}" srcset="${set('night')}"><img src="${base}assets/quantum-day.webp" srcset="${set('day')}" sizes="${sizes}" width="1120" height="936" alt="" fetchpriority="high"></picture>`
 }
 export function pathways(lang:Lang){
  const {t}=ui(lang)

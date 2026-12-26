@@ -2,6 +2,7 @@ package client
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -138,6 +139,41 @@ func api(addr string, check func(context.Context, string) (report, string)) http
 	})
 }
 
+// Compress only bundled, non-personal UI assets. API responses and reports
+// never enter this path. Set script MIME types independently of OS defaults.
+func staticText(w http.ResponseWriter, r *http.Request, site fs.FS, file string) bool {
+	mime := map[string]string{".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8", ".json": "application/json"}[path.Ext(file)]
+	if mime == "" {
+		return false
+	}
+	data, err := fs.ReadFile(site, file)
+	if err != nil {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		return true
+	}
+	if file == "sv/index.html" || file == "en/index.html" {
+		// Only loopback pages offer the optional ClientHello test.
+		data = bytes.Replace(data, []byte("connect-src 'self'"), []byte("connect-src 'self' https://127.0.0.1:*"), 1)
+	}
+	w.Header().Set("Content-Type", mime)
+	w.Header().Set("Vary", "Accept-Encoding")
+	if len(data) > 1024 && r.Header.Get("Range") == "" {
+		for _, encoding := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
+			if strings.TrimSpace(encoding) != "gzip" {
+				continue
+			}
+			var buf bytes.Buffer
+			z, _ := gzip.NewWriterLevel(&buf, gzip.BestSpeed)
+			if _, err := z.Write(data); err == nil && z.Close() == nil && buf.Len() < len(data) {
+				data = buf.Bytes()
+				w.Header().Set("Content-Encoding", "gzip")
+			}
+			break
+		}
+	}
+	http.ServeContent(w, r, path.Base(file), time.Time{}, bytes.NewReader(data))
+	return true
+}
 func serve(l language, port int) int {
 	if port < 1024 || port > 65535 {
 		return 2
@@ -197,16 +233,7 @@ func serve(l language, port int) int {
 			w.Write(b)
 			return
 		}
-		if file == "sv/index.html" || file == "en/index.html" {
-			data, err := fs.ReadFile(site, file)
-			if err != nil {
-				w.WriteHeader(503)
-				return
-			}
-			// Only loopback pages can offer the optional ClientHello test.
-			data = bytes.Replace(data, []byte("connect-src 'self'"), []byte("connect-src 'self' https://127.0.0.1:*"), 1)
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(data))
+		if staticText(w, r, site, file) {
 			return
 		}
 		static.ServeHTTP(w, r)
