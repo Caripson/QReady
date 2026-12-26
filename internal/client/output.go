@@ -19,18 +19,35 @@ var templateReport = template.Must(template.New("report").Parse(`<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
 <title>QReady · {{.Title}}</title>
-<style>body{max-width:760px;padding:4%;margin:auto;background:#fbfcf9;color:#122941;font:16px/1.6 system-ui;overflow-wrap:anywhere}h2,b{color:#006e66}article{padding:1em 0;break-inside:avoid;border-top:1px solid #acbfbf}h3{margin:0}p{margin:.65em 0}small{display:block;color:#365569}footer{margin-top:3em}</style></head>
-<body><header><b>QReady · {{.Version}}</b><h1>{{.Title}}</h1><p>{{.Summary}}</p><p>{{.Context}}</p><p>{{.Limitation}}</p></header>
-<p>{{.Technical}}</p>{{range .Findings}}<article><h3>{{.Name}} · {{.Status}}</h3><p>{{.Value}}</p><p>{{.Why}}</p><p>{{.Next}}</p><small>{{.Evidence}}</small></article>{{end}}
+<style>
+body{max-width:860px;padding:3%;margin:auto;background:#fbfcf9;color:#122941;font:16px/1.55 system-ui;overflow-wrap:anywhere}
+header{background:#102943;color:#fff;padding:1.75rem;border-radius:16px}
+header b{color:#7aebd6}h1{line-height:1.25;margin:.6em 0}
+h2,b{color:#006e66}article{padding:1em 0;break-inside:avoid;border-top:1px solid #cddbdc}h3{margin:0}p{margin:.65em 0}small{display:block;color:#365569}
+header small{color:#dbf0ee}footer{margin-top:3em}.card{background:#edf6f5;padding:1em 1.3em;margin:1.2em 0;border-radius:14px}
+.row{display:grid;grid-template-columns:30% 43% 27%;gap:0;align-items:center;padding:1em 0}
+.row+.row{border-top:1px solid #d6e5e3}.row span{text-align:right;font-size:.925rem;color:#355078}
+.row strong{padding-right:10px}.row .ok{color:#006e66;font-weight:bold}
+@media(max-width:620px){.row{display:block}.row span,.row strong{display:block;text-align:left}}
+@media print{body{font-size:11pt}header,header small{color:#122941}header b{color:#006e66}.card,header{break-inside:avoid}}
+</style></head>
+<body><header><b>QReady · {{.Version}}</b><h1>{{.Title}}</h1><p>{{.Summary}}</p>{{if .Context}}<p>{{.Context}}</p>{{end}}<small>{{.Measured}}</small></header>
+{{if .Rows}}<section class="card">{{range .Rows}}<div class="row"><div>{{.Label}}</div><strong>{{.Value}}</strong><span {{if .Confirmed}}class="ok"{{end}}>{{.Meaning}}</span></div>{{end}}</section>{{end}}
+{{range .Details}}<p>{{.}}</p>{{end}}
+{{range .Certificates}}<article class="card"><h3>{{.Role}}</h3><p><b>{{.Key}} · {{.Issuer}}</b></p><p>{{.Period}}</p><small>{{.SAN}}</small><small>{{.Usage}}</small></article>{{end}}
+<p>{{.Limitation}}</p>{{range .Findings}}<article><h3>{{.Name}} · {{.Status}}</h3><p>{{.Value}}</p><p>{{.Why}}</p><p>{{.Next}}</p><small>{{.Evidence}}</small></article>{{end}}
 <h2>{{.Plan}}</h2>{{range .Actions}}<article>{{range .}}<p>{{.}}</p>{{end}}</article>{{end}}
 <footer>{{.Credit}} · Apache-2.0<small>{{.Rules}}</small></footer></body></html>`))
 
 type finding struct{ Name, Status, Value, Why, Next, Evidence string }
 type view struct {
-	Lang                                                                         language
-	Title, Version, Summary, Context, Limitation, Technical, Plan, Credit, Rules string
-	Findings                                                                     []finding
-	Actions                                                                      [][]string
+	Rows                                                                        []resultRow
+	Certificates                                                                []certificateRow
+	Details                                                                     []string
+	Lang                                                                        language
+	Title, Version, Summary, Context, Limitation, Measured, Plan, Credit, Rules string
+	Findings                                                                    []finding
+	Actions                                                                     [][]string
 }
 
 func describe(r report, l language) view {
@@ -43,21 +60,7 @@ func describe(r report, l language) view {
 		v.Title = t("Tjänst A · Fiktivt exempel", "Service A · Fictional example")
 		v.Context = t("Avtalet ska skyddas i tio år. Vi vet hur en anslutning såg ut. Underlag för arkivet och den äldre integrationen saknas. Be leverantören om omfattning och ett testdatum.", "The contract needs ten years of protection. We observed one connection. Evidence for the archive and legacy integration is missing. Request scope and a test date from your supplier.")
 	}
-	c := r.Client
-	if c.Protocol != "" || c.Validation != "" {
-		label := map[string]string{"valid": t("godkänd", "valid"), "invalid": t("misslyckad", "failed")}[c.Validation]
-		if label == "" {
-			label = t("ej verifierad", "unverified")
-		}
-		v.Technical = c.Protocol + " · " + t("Validering", "Validation") + " " + label + " · " + t("Mätstöd för grupp", "Group measurement support") + " " + map[bool]string{true: t("ja", "yes"), false: t("nej", "no")}[c.Group]
-	}
-	if c.Key != "" {
-		v.Technical += " · " + t("Publik nyckel", "Public key") + " " + c.Key + " · " + t("Signatur", "Signature") + " " + c.Signature
-	}
-	if c.NotBefore != "" {
-		v.Technical += " · " + t("Giltighet", "Validity") + " " + c.NotBefore + " – " + c.NotAfter
-	}
-	status := map[string]string{"unknown": t("Ej verifierat", "Unverified"), "verified": t("Verifierat stöd", "Verified support"), "migrate": t("Migrationsbehov", "Migration needed"), "partial": t("Delvis", "Partial"), "na": t("Ej tillämpligt", "Not applicable")}
+	v.addTechnical(r, l)
 	controls := map[string]string{"archive": t("Arkiv", "Archive"), "legacy": t("Äldre integration", "Legacy integration"), "tls-group": t("Nyckelutbyte", "Key agreement"), "tls-signature": t("Certifikatsignatur", "Certificate signature"), "cert-signature": t("Utfärdarens signatur", "Issuer signature"), "cert-key": t("Publik nyckel", "Public key"), "session-cipher": t("Symmetrisk kryptering", "Symmetric encryption"), "session-hash": t("Hashfunktion", "Hash")}
 	reasons := map[string]string{"missing": t("Underlag saknas.", "Evidence is missing."), "timeout": t("Tidsgräns nådd.", "Timed out."), "invalid": t("Valideringen misslyckades.", "Validation failed."), "failed": t("Anslutningen misslyckades.", "Connection failed."), "unmeasured": t("Mätstöd saknas.", "Group measurement unavailable."), "limited": t("Installerat eller konfigurerat. Användning har inte observerats.", "Installed or configured. Actual use was not observed."), "stale": t("Underlaget är för gammalt.", "Evidence is too old.")}
 	for _, a := range r.Assessments {
@@ -80,7 +83,11 @@ func describe(r report, l language) view {
 		if why == "" {
 			why = t("Ingen regel kan verifiera detta användningsområde med befintligt underlag.", "No rule can verify this use from the evidence available.")
 		}
-		v.Findings = append(v.Findings, finding{name, status[a.Status], a.Value, why, next, strings.Join([]string{a.Asset, a.Source, a.Use, a.ObservedAt, a.Rule, a.Reference}, " · ")})
+		if a.Status == "migrate" && a.Use == "signature" {
+			why = t("Utfärdaren använde en klassisk signatur. Nyckelutbytet bedöms separat.", "The issuer used a traditional signature. Key agreement is assessed separately.")
+			next = t("Fråga utfärdaren om framtida stöd vid nästa planerade förnyelse.", "Ask the issuer about future support at the next planned renewal.")
+		}
+		v.Findings = append(v.Findings, finding{name, displayStatus(a, l), a.Value, why, next, strings.Join([]string{a.Asset, a.Source, a.Use, a.ObservedAt, a.Rule, a.Reference}, " · ")})
 	}
 	date, _ := time.Parse(time.RFC3339, r.AssessedAt)
 	action := func(day int, role, task, done string) {

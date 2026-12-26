@@ -2,7 +2,7 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {extname,resolve,sep} from 'node:path'
 const root=resolve('dist','QReady')
-const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2','.xml':'application/xml','.pem':'application/x-pem-file','.txt':'text/plain; charset=utf-8'}
+const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.woff':'font/woff','.woff2':'font/woff2','.xml':'application/xml','.pem':'application/x-pem-file','.txt':'text/plain; charset=utf-8'}
 const port=Number(process.env.PORT??4173)
 createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')

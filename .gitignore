@@ -16,3 +16,6 @@ results/
 report.json
 report.html
 *.cbom.json
+
+output/
+tmp/

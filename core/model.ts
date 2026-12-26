@@ -85,7 +85,7 @@ export function compare(a:Report,b:Report){
 
 export type Answer='yes'|'no'|'unknown'|'internal'|'skip'
 export type Quick={answers:(Answer|undefined)[],period?:'brief'|'medium'|'long'}
-export type Task='owner'|'lifetime'|'map'|'inventory'|'supplier'|'internal'|'pilot'|'verify'|'archive'|'review'|'repeat'
+export type Task='owner'|'lifetime'|'map'|'inventory'|'supplier'|'internal'|'pilot'|'verify'|'archive'|'review'|'repeat'|'issuer'|'clients'
 export const blank=():Quick=>({answers:Array(6).fill(undefined)})
 export function answer(a:Quick,i:number,choice:Answer){
  a.answers[i]=choice
@@ -109,7 +109,9 @@ export function technicalPlan(report:Report):Task[]{
  if(report.scope==='demo')return ['archive','review','repeat']
  const tasks:Task[]=[]
  if(report.assessments.some(x=>x.status==='unknown'))tasks.push('inventory')
- if(report.assessments.some(x=>x.status==='migrate'))tasks.push('review')
+ if(report.assessments.some(x=>x.status==='migrate'&&x.use==='agreement'))tasks.push('review')
+ if(report.assessments.some(x=>x.status==='migrate'&&x.use==='signature'))tasks.push('issuer')
+ if(report.scope==='tls'&&report.client.validation==='valid'&&tasks.length<2)tasks.push('clients')
  if(report.scope==='file') tasks.push('map')
  tasks.push('repeat')
  return tasks.slice(0,3)

@@ -1,3 +1,6 @@
+import {reportList} from '../site/report'
+import {diagnostics} from '../site/diagnostics'
+import {keyAgreement} from '../core/verdict'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
@@ -53,4 +56,19 @@ test('QR-21 exports render passive text and neutralise spreadsheet formulas',()=
  assert.equal(escapeHTML('<i>"&'), '&lt;i&gt;&quot;&amp;')
  for(const v of ['=1+2','+SUM(1)','  -1','@a','\t=9','\r@x']) assert.ok(csv([[v]]).includes('"\''))
  assert.ok(csv([['a"b']]).includes('a""b'))
+})
+test('QR-23 hybrid session and conventional issuer signature give separate results',()=>{
+ const r=demo()
+ assert.equal(keyAgreement(r),'hybrid')
+ assert.equal(r.assessments.find(o=>o.control==='tls-signature')?.status,'migrate')
+ assert.match(reportList('sv',r),/Klassisk signatur/)
+ assert.doesNotMatch(reportList('sv',r),/Migrationsbehov/)
+ assert.match(diagnostics('sv',r),/HTTP-version.*HTTP\/2/)
+ assert.match(diagnostics('sv',r),/X25519MLKEM768.*Postkvantstöd/)
+ assert.match(diagnostics('en',r),/X25519MLKEM768.*Post-quantum/)
+ const group=r.assessments.find(a=>a.control==='tls-group')!
+ group.value='X25519';group.status='migrate'
+ assert.equal(keyAgreement(r),'traditional')
+ r.client.validation='invalid'
+ assert.equal(keyAgreement(r),'unknown')
 })

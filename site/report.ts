@@ -7,8 +7,16 @@ import en from './content/en/tasks'
 
 export const statusNames=(t:T)=>({verified:t('Verifierat stöd','Verified support'),migrate:t('Migrationsbehov','Migration needed'),partial:t('Delvis','Partial'),unknown:t('Ej verifierat','Unverified'),na:t('Ej tillämpligt','Not applicable')})
 const statusIcons:Record<string,Icon>={verified:'CircleCheck',migrate:'TriangleAlert',partial:'CircleDashed',unknown:'CircleHelp',na:'CircleMinus'}
+export function statusLabel(t:T,a:Assessment){
+ if(a.status==='migrate'&&a.use==='signature')return t('Klassisk signatur','Traditional signature')
+ if(a.status==='migrate'&&a.use==='agreement')return t('Klassiskt nyckelutbyte','Traditional exchange')
+ if(a.status==='verified'&&a.use==='agreement')return t('Postkvantstöd','Post-quantum support')
+ if(a.status==='partial'&&['symmetric','hash'].includes(a.use))return t('Observerat','Observed')
+ return statusNames(t)[a.status]
+}
 export function status(t:T,a:Assessment){
- return `<span class="status ${a.status}">${icon(statusIcons[a.status],16)}${statusNames(t)[a.status]}</span>`
+ const factual=a.status==='partial'||a.status==='migrate'&&a.use==='signature'
+ return `<span class="status ${factual?'observed':a.status}">${icon(factual?'Info':statusIcons[a.status],16)}${statusLabel(t,a)}</span>`
 }
 const sourceName=(t:T,s:Source)=>({certificate:t('Publikt certifikat','Public certificate'),session:t('Observerad anslutning','Observed connection'),component:t('Listad komponent','Listed component'),configuration:t('Konfiguration','Configuration'),self:t('Självskattning','Self-assessment'),supplier:t('Leverantörsuppgift','Supplier claim'),unknown:t('Källa saknas','No source')})[s]
 export const useName=(t:T,a:Assessment)=>({
@@ -27,6 +35,7 @@ export function reasonText(t:T,r:Reason){
 export const dateText=(lang:Lang,str:string)=>new Intl.DateTimeFormat(lang==='sv'?'sv-SE':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(str))
 export function finding(t:T,a:Assessment):string[]{
  const value=e(a.value)||t('Uppgift saknas','No data')
+ if(a.status==='migrate'&&a.use==='signature')return [value,t('Utfärdaren signerade certifikatet med en klassisk algoritm. Nyckelutbytet i TLS bedöms separat.','The issuer used a traditional certificate signature. TLS key exchange is assessed separately.'),t('Signaturtypen avgör inte om certifikatet är giltigt eller behöver bytas nu.','The signature type alone does not determine certificate validity or require immediate replacement.'),t('Fråga utfärdaren om stöd för postkvantsignaturer inför en kommande förnyelse.','Ask the issuer about post-quantum signatures before a future renewal.'),t('Certifikatansvarig','Certificate owner')]
  const why=a.status==='migrate'?t('Planera ett byte av den klassiska metoden för detta användningsområde.','Plan a transition for this specific use of a traditional method.'):a.status==='verified'?
  (a.use==='signature'?t('Certifikatet visar en standardiserad postkvantsignatur.','The certificate records a standardised post-quantum signature.'):t('Den här sessionen använde ett hybridnyckelutbyte.','This session used hybrid key agreement.')):
  a.status==='partial'?t('Värdet gäller bara en del av anslutningen.','This value describes just one part of the connection.'):
@@ -45,7 +54,7 @@ export function reportList(lang:Lang,r:Report,compact=false,offline=false){
  const sorted=[...r.assessments].sort((a,b)=>Number(a.status==='unknown')-Number(b.status==='unknown'))
  return `<div class="coverage"><div><strong>${c.reviewed} ${t('av','of')} ${c.total}</strong><span>${t('kontroller bedömda','checks assessed')}</span></div><b>${c.remaining} ${t('återstår','remaining')}</b></div>${c.excluded?`<p>${t('Undantagna','Excluded')} · ${c.excluded}</p>`:''}
  ${sorted.map(a=>{
- const title=`<span class="finding"><b>${control(t,a)}</b>${offline?statusNames(t)[a.status]:status(t,a)}</span>`
+ const title=`<span class="finding"><b>${control(t,a)}</b>${offline?statusLabel(t,a):status(t,a)}</span>`
  if(compact)return title
  const [value,why,gap,next,role]=finding(t,a)
  const ref=Object.hasOwn(refs,a.reference)?a.reference as keyof typeof refs:'inventory'
@@ -90,7 +99,8 @@ export function supplier(lang:Lang,edits:Edits){
 export function reportHeader(lang:Lang,r:Report){
  const {t}=ui(lang)
  if(r.scope==='demo'&&r.observations.some(o=>o.control==='legacy'))return `<span class="over">${t('Fiktivt exempel · Tjänst A','Fictional example · Service A')}</span><h2>${t('Ett avtal, tio års skydd','One contract, ten years of protection')}</h2><p>${t('Vi har en ansvarig och vet hur en webbanslutning såg ut vid testet. Vi saknar fortfarande underlag för arkivet och den äldre integrationen.','We have an owner and observed one connection during the check. We still need evidence for the archive and the legacy integration.')}</p>`
- return `<h2>${t('Sammanfattning','Summary')}</h2><p>${r.scope==='file'?t('Här visas certifikatets publika uppgifter. Tillit, återkallelse och förhandlat nyckelutbyte har inte kontrollerats.','Only public certificate details are shown. Trust, revocation and negotiated key agreement have not been checked.'):r.scope==='tls'?t('Observationer från en anslutning i den valda rapporten. Inget nytt nätprov har utförts i webbläsaren.','Observations from a single connection in the selected report. No new network check was made in the browser.'):t('Listade komponenter visar vad inventeringen innehåller. Faktisk användning kräver separat underlag.','Listed components describe the inventory. Actual use requires separate evidence.')}</p>`
+ if(r.scope==='demo')return `<span class="over">${t('Fiktivt omtest · Tjänst A','Fictional retest · Service A')}</span><h2>${t('Ett nytt underlag','New evidence')}</h2><p>${t('Signaturen har ändrats. Arkivet saknar fortfarande underlag och integrationen har inte testats igen.','The signature changed. Evidence for storage is still missing, and the integration was not retested.')}</p>`
+ return `<h2>${t('Sammanfattning','Summary')}</h2><p>${r.scope==='file'?t('Här visas certifikatets publika uppgifter. Tillit, återkallelse och förhandlat nyckelutbyte har inte kontrollerats.','Only public certificate details are shown. Trust, revocation and negotiated key agreement have not been checked.'):r.scope==='tls'?t('Resultatet avser ett anslutningsförsök. Antalet bedömda kontroller visar hur mycket underlag som finns.','This report covers one connection attempt. The number of assessed checks measures evidence coverage.'):t('Listade komponenter visar vad inventeringen innehåller. Faktisk användning kräver separat underlag.','Listed components describe the inventory. Actual use requires separate evidence.')}</p>`
 }
 export function clientDetails(lang:Lang,r:Report){
  const {t}=ui(lang),c=r.client

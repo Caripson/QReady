@@ -83,13 +83,13 @@ function p1(lang:Lang,s:State){
 export function planSection(lang:Lang,id:Page,s:State){
  const {t}=ui(lang)
  return `<section class="panel plan">${planHTML(lang,activeTasks(id,s),s.edits,s.day)}
- <div class="actions">${button('export',icon('Download',18)+t('Spara plan','Save plan'),'btn primary')}${button('print',icon('Printer',18)+t('Skriv ut / PDF','Print / PDF'))}</div>
+ <div class="actions">${button('export',icon('Download',18)+t('Spara plan','Save plan'),'btn primary')}${button('pdf',icon('FileText',18)+t('PDF-rapport','PDF report'))}${button('print',icon('Printer',18)+t('Skriv ut','Print'))}</div>
  <p class="muted">${t('Du förhandsgranskar filen innan du sparar. Resultatet är ett planeringsstöd och ger ingen certifiering.','Preview the file before saving. This is planning guidance and provides no certification.')}</p></section>`
 }
 export function renderExercise(lang:Lang,id:Page,s:State){
  const {t,link,cta}=ui(lang)
  const start=controls(lang,id,s)
- if(id==='home')return s.report?`<div class="wrap inner live"><h1 data-focus tabindex="-1">${e(s.host)}</h1>${start}${reportView(lang,s.report)}${planSection(lang,id,s)}</div>`:domainIntro(lang,s)
+ if(id==='home')return s.report?`<div class="wrap inner live"><div class="live-head"><h1 data-focus tabindex="-1">${e(s.host)}</h1><div class="actions">${button('reset',icon('RotateCcw',17)+t('Nytt test','New test'),'btn secondary small')}${button('pdf',icon('Download',18)+t('Hämta PDF','Get PDF'),'btn primary small')}</div></div>${reportView(lang,s.report)}${planSection(lang,id,s)}</div>`:domainIntro(lang,s)
  if(id==='p1')return start+p1(lang,s)
  if(id==='report')return start+reportView(lang,demo())+planSection(lang,id,s)+fold(t('Fråga om arkivet och integrationen','Ask about the archive and integration'),supplier(lang,s.edits))+`<div class="actions">${cta('t2',t('Öppna egen rapport','Open your own report'),'secondary')}${cta('t4',undefined,'plain')}</div>`
  if(id==='ask')return start+supplier(lang,s.edits)

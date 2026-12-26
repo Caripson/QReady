@@ -182,8 +182,8 @@ document.addEventListener('click',async ev=>{
  if(act==='cancel-scan'){cancelCheck();state.reading=false;refresh('scan');return}
  if(act==='new-challenge'){state.challenge='';state.issue='';refresh('scan');return}
  if(act==='demo'){load(0);return}
- if(act==='print'||act==='printTemplate'){printPage(act==='printTemplate');return}
- if(act==='export'||act==='txt'||act==='sheet'){preview(lang,id,state,act);return}
+ if(act==='printTemplate'){printPage(true);return}
+ if(act==='print'||act==='export'||act==='txt'||act==='sheet'||act==='pdf'){preview(lang,id,state,act);return}
  if(act==='copy'){
   const msg=document.querySelector('#copied')!
   try{await navigator.clipboard.writeText(templateText(lang,state));msg.textContent=t('Texten är kopierad.','Text copied.')}

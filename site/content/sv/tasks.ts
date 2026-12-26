@@ -1,6 +1,8 @@
 import type {Task} from '../../../core/model'
 // Title, role, reason, action, acceptance criterion
 const tasks: Record<Task,string[]>={
+ clients:['Jämför era klienter','IT-ansvarig','En TLS-session visar vad en enda klient och server valde.','Kontrollera webbläsarstöd och upprepa den tillåtna mätningen från era viktigaste miljöer.','Ni har dokumenterat skillnader och vilka klienter som behöver följas upp.'],
+ issuer:['Fråga certifikatutfärdaren','Certifikatansvarig','Certifikatet har en klassisk signatur. Nyckelutbytet är en separat kontroll.','Fråga när utfärdaren och era klienter kan hantera postkvantsignaturer inför nästa planerade förnyelse.','Ni har dokumenterat stödet och ett datum för uppföljning.'],
  owner:['Utse en ansvarig','Verksamhetschef','Tjänsten behöver en beslutsfattare.','Kom överens om vilken roll som äger tjänsten.','Rollen har accepterat uppdraget och bokat uppföljning.'],
  lifetime:['Bekräfta skyddstiden','Informationsägare','Uppgifter kan vara känsliga även när avtalet löpt ut.','Ange hur länge ett valt informationsslag ska vara hemligt.','Ni har dokumenterat tiden och vem som bekräftat den.'],
  map:['Rita informationsflödet','Systemägare','En osedd kopia kan bli kvar i arkivet.','Markera överföring, signering och lagring för ett avtal.','Alla delar har en ansvarig eller en öppen fråga.'],

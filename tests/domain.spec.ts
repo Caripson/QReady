@@ -39,7 +39,7 @@ test('QR-23 QR-31 one permitted local check, anonymous report and clear',async({
  await expect(page.locator('.diagnostics')).toContainText('TLS_AES_256_GCM_SHA384')
  await expect(page.locator('.diagnostics')).toContainText('X25519MLKEM768')
  await expect(page.locator('main h1')).toContainText(domain)
- await page.locator('[data-action=export]').click()
+ await page.locator('[data-action=export]').first().click()
  for (const format of ['HTML','CSV','JSON']){
   await page.locator('[data-action=format-'+format+']').click()
   await expect(page.locator('dialog pre')).not.toContainText(domain)

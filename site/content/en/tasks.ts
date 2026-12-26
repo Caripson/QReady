@@ -1,5 +1,7 @@
 import type {Task} from '../../../core/model'
 const tasks:Record<Task,string[]>={
+ clients:['Compare your clients','IT lead','One TLS session covers one client and one server.','Check browser support and repeat the authorised test from your main environments.','Differences and clients requiring follow-up are recorded.'],
+ issuer:['Ask the certificate issuer','Certificate owner','The certificate has a traditional signature. Key exchange is evaluated separately.','Ask when the issuer and your clients will support post-quantum signatures ahead of the next planned renewal.','Support and a review date are recorded.'],
  owner:['Assign an owner','Business manager','The service needs a decision maker.','Agree on which role owns the service.','The owner has accepted and booked a follow-up.'],
  lifetime:['Confirm the protection period','Information owner','Information can remain sensitive after a contract ends.','State how long one type of information must stay private.','The duration and the role that confirmed it are on record.'],
  map:['Map the data flow','Service owner','A forgotten copy may remain in an archive.','Mark transfer, signing and storage for a contract.','Each step has an owner or an open question.'],

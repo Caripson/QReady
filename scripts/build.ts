@@ -24,6 +24,8 @@ for (const dark of [false,true]){
 }
 cpSync(cache,dir,{recursive:true})
 cpSync('node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2',dir+'/dm-sans.woff2')
+for(const file of ['pdf.min.mjs','pdf.worker.min.mjs','pdf.renderer.min.mjs'])cpSync('node_modules/pdfjs-dist/legacy/build/'+file,dir+'/'+file)
+for(const w of [400,700])cpSync('node_modules/@fontsource/dm-sans/files/dm-sans-latin-'+w+'-normal.woff',dir+'/pdf-'+w+'.woff')
 write(dir+'/qready.svg',brandMark)
 await build({entryPoints:['site/assets/main.ts','site/assets/site.css'],bundle:true,external:['*.woff2'],format:'esm',splitting:true,chunkNames:'module-[hash]',outdir:dir,target:'es2022',minify:true,legalComments:'none'})
 await build({entryPoints:['site/assets/worker.ts'],bundle:true,outdir:dir,format:'iife',target:'es2022',minify:true,legalComments:'none',loader:{'.pem':'text'}})

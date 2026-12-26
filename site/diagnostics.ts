@@ -1,3 +1,4 @@
+import {keyAgreement} from '../core/verdict'
 import type {Report} from '../core/model'
 import {validity} from '../core/details'
 import {type T,type Lang,type Icon,ui,icon} from './shared'
@@ -23,6 +24,28 @@ function metrics(label:string,value:string,hint:string,style:string){
  return `<div class="metric ${style}"><small>${label}</small><strong>${e(value)}</strong><span>${e(hint)}</span></div>`
 }
 const duration=(ms:number)=>ms+' ms'
+function finding(t:T,r:Report,validityText:string){
+ const result=keyAgreement(r)
+ const c=r.client,h=c.handshake!,leaf=c.chain?.[0]
+ const group=r.assessments.find(o=>o.control==='tls-group')?.value
+ const sig=r.assessments.find(o=>o.control==='tls-signature')
+ const unknown=t('Ej verifierat','Unverified')
+ const classic=t('Klassisk','Traditional')
+ const supported=t('Postkvantstöd','Post-quantum')
+ const offer=(i:Icon,label:string,observed:string,badge:string,kind:string)=>
+  `<div class="outcome-row"><div class="outcome-label">${icon(i,20)}${label}</div><strong>${e(observed)}</strong><span class="outcome-state ${kind}">${icon(kind==='ok'?'CircleCheck':kind==='unknown'?'CircleHelp':'Info',16)}${e(badge)}</span></div>`
+ const alpn=h.alpn==='h2'?'HTTP/2':h.alpn==='http/1.1'?'HTTP/1.1':''
+ const day=leaf?.notAfter.slice(0,10)
+ const ok=leaf&&validity(leaf,r.measuredAt).state==='current'
+ return `<div class="outcome">
+ ${offer('ShieldCheck',t('TLS-version','TLS version'),c.protocol||unknown,c.validation==='valid'?t('Verifierad','Verified'):unknown,c.validation==='valid'?'ok':'unknown')}
+ ${offer('Globe',t('HTTP-version','HTTP version'),alpn||unknown,alpn?t('Förhandlad','Negotiated'):t('Ingen ALPN','No ALPN'),alpn?'classic':'unknown')}
+ ${offer('KeyRound',t('Nyckelutbyte','Key agreement'),group||unknown,result==='hybrid'?supported:result==='traditional'?t('Klassiskt','Traditional'):unknown,result==='hybrid'?'ok':result==='traditional'?'classic':'unknown')}
+ ${offer('FileCheck2',t('Certifikatsignatur','Certificate signature'),leaf?.signature||sig?.value||unknown,sig?.status==='migrate'?classic:sig?.status==='verified'?supported:unknown,sig?.status==='migrate'?'classic':sig?.status==='verified'?'ok':'unknown')}
+ ${day?offer('CalendarDays',t('Certifikatet gäller till','Certificate expiry'),day,validityText,ok?'ok':'unknown'):''}
+ </div>`
+}
+
 export function diagnostics(lang:Lang,r:Report,offline=false){
  const {t}=ui(lang),c=r.client, h=c.handshake,chain=c.chain??[],leaf=chain[0]
  if(!h&&!chain.length&&!c.error)return ''
@@ -30,8 +53,8 @@ export function diagnostics(lang:Lang,r:Report,offline=false){
  const sig=r.assessments.find(o=>o.use==='signature')
  const unknown=t('Ej verifierat','Unverified')
  const common=t('En enda förhandling med en klient. Övriga protokoll, algoritmer och klienter är inte testade.','A single handshake with one client. Other protocols, algorithms and clients remain untested.')
- const badge=r.scope==='demo'?t('Fiktivt prov','Fictional test'):r.scope==='file'?t('Lokal fil','Local file'):t('En TLS-session','Single TLS session')
- const heading=`<div class="diag-heading"><div><div class="eyeline">${icon('Terminal',17)}${badge}</div><h2>${r.scope==='file'?t('Certifikatanalys','Certificate analysis'):t('Teknisk TLS-rapport','Technical TLS report')}</h2></div><div><small>${t('Mättid','Measured')} · UTC</small><br><code>${e(r.measuredAt.replace('T',' ').replace(/(\.\d+)?Z$/,''))}</code></div></div>`
+ const badge=r.scope==='demo'?t('Fiktivt prov','Fictional test'):r.scope==='file'?t('Lokal fil','Local file'):t('En anslutning','Single connection')
+ const heading=`<div class="diag-heading"><div><div class="eyeline">${icon('Terminal',17)}${badge}</div><h2>${r.scope==='file'?t('Certifikatanalys','Certificate analysis'):t('Teknisk TLS-rapport','Technical TLS report')}</h2></div><div><small>${t('Mätning','Measured')} · UTC</small><br><code>${e(r.measuredAt.replace('T',' ').replace(/(\.\d+)?Z$/,''))}</code></div></div>`
  let summary=''
  if(c.error)return `<section class="diagnostics panel">${heading}<div class="warning"><b>${t('Kontrollen avbröts','Check stopped')}</b><p>${why(t,c.error)}</p></div>${table([[t('Validering','Validation'),c.validation==='invalid'?t('Misslyckades','Failed'):unknown],[t('Nyckelutbyte','Key agreement'),unknown],[t('Certifikatsignatur','Certificate signature'),unknown]])}</section>`
  const validityText=(at:string,end:string,start:string)=>{
@@ -39,14 +62,13 @@ export function diagnostics(lang:Lang,r:Report,offline=false){
   return v.state==='future'?t('Ännu inte giltigt','Not yet valid'):v.state==='expired'?t('Utgånget','Expired'):v.days+' '+t('dagar kvar','days left')
  }
  if(h){
- summary+=metrics(t('Protokoll','Protocol'),c.protocol??unknown,h.alpn||t('Ingen ALPN','No ALPN'),'')
- summary+=metrics(t('Nyckelutbyte','Key agreement'),group?.status==='verified'?t('Hybrid','Hybrid'):group?.status==='migrate'?t('Klassiskt','Traditional'):unknown,group?.value||unknown,group?.status==='verified'?'good':'')
+ summary=finding(t,r,leaf?validityText(r.measuredAt,leaf.notAfter,leaf.notBefore):unknown)
  }else if(leaf){
- summary+=metrics(t('Typ','Type'),leaf.isCA?'CA':t('Slutcertifikat','End entity'),'X.509 v'+leaf.version,'')
+ summary='<div class="dash-metrics">'+metrics(t('Typ','Type'),leaf.isCA?'CA':t('Slutcertifikat','End entity'),'X.509 v'+leaf.version,'')
  summary+=metrics(t('Publik nyckel','Public key'),leaf.key,leaf.parameter,'')
+ summary+=metrics(t('Certifikatets signatur','Certificate signature'),sig?.value||unknown,sig?.status==='migrate'?t('Klassisk signatur','Traditional signature'):sig?.status==='verified'?t('Verifierat stöd','Verified support'):unknown,'')
+ summary+=metrics(t('Giltighet vid testet','Validity at test'),validityText(r.assessedAt,leaf.notAfter,leaf.notBefore),leaf.notAfter.slice(0,10),validity(leaf,r.assessedAt).state==='current'?'':'attention')+'</div>'
  }
- summary+=metrics(t('Signatur','Signature'),sig?.value||unknown,sig?.status==='migrate'?t('Planera byte','Plan migration'):sig?.status==='verified'?t('Verifierat stöd','Verified support'):unknown,sig?.status==='migrate'?'attention':'')
- if(leaf)summary+=metrics(t('Giltighet vid testet','Validity at test'),validityText(r.assessedAt,leaf.notAfter,leaf.notBefore),leaf.notAfter.slice(0,10),validity(leaf,r.assessedAt).state==='current'?'':'attention')
  let content=''
  if(h){
  const total=h.dnsMs+h.tcpMs+h.tlsMs
@@ -55,12 +77,13 @@ export function diagnostics(lang:Lang,r:Report,offline=false){
  const cipher=h.cipher.includes('AES_256_GCM')?'AES-256-GCM':h.cipher.includes('AES_128_GCM')?'AES-128-GCM':h.cipher.includes('CHACHA20_POLY1305')?'ChaCha20-Poly1305':unknown
  const hash=h.cipher.endsWith('SHA384')?'SHA-384':h.cipher.endsWith('SHA256')?'SHA-256':unknown
  content+=section(t('TLS-förhandling','TLS handshake'),'Network',trace+table([
- [t('Protokoll','Protocol'),c.protocol||unknown,h.family+' · TCP 443'],
+ [t('TLS-version','TLS version'),c.protocol||unknown],
+ [t('Nätverk','Network'),h.family+' · TCP 443'],
  [t('Förhandlad grupp','Negotiated group'),group?.value||unknown,group?.status==='verified'?t('Kombinerat nyckelutbyte · RFC 10024','Hybrid key agreement · RFC 10024'):undefined],
  [t('Kryptosvit','Cipher suite'),h.cipher],
  [t('Symmetrisk kryptering','Symmetric encryption'),cipher],
  [t('Hashfunktion i sviten','Suite hash function'),hash],
- ['ALPN',h.alpn||t('Ingen överenskommelse','None negotiated'),h.alpn==='h2'?'HTTP/2':h.alpn==='http/1.1'?'HTTP/1.1':undefined],
+ ['ALPN',h.alpn||t('Ingen överenskommelse','None negotiated'),h.alpn?t('Valt applikationsprotokoll. Inga HTTP-anrop gjordes.','Negotiated application protocol. No HTTP request was made.'):undefined],
  ['HelloRetryRequest',seen(t,h.helloRetry)],
  [t('Återupptagen session','Resumed session'),state(t,h.resumed)],
  [t('Stöd för gruppmätning','Group measurement available'),state(t,c.group)]
@@ -93,5 +116,5 @@ export function diagnostics(lang:Lang,r:Report,offline=false){
  }
  const foot=h?common:t('Filkontrollen verifierar inte tillit, värdnamn, spärrstatus eller en förhandlad session.','File inspection does not verify trust, hostname, revocation status or a negotiated session.')
  const nav=offline?'':`<div class="reportlinks">${h?`<a href="#handshake">TLS</a><a href="#trust">${t('Validering','Validation')}</a>`:''}<a href="#certificates">${t('Certifikat','Certificates')}</a><a href="#plan">${t('Åtgärder','Actions')} ${icon('ArrowDown',15)}</a></div>`
- return `<section class="diagnostics panel">${heading}<div class="dash-metrics">${summary}</div>${nav}${content}<p class="feedback">${foot}</p></section>`
+ return `<section class="diagnostics panel">${heading}${summary}${nav}${content}<p class="feedback">${foot}</p></section>`
 }
