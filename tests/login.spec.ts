@@ -156,7 +156,15 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
     } else await route.abort()
   })
   await page.goto(pages + '/QReady/sv/')
+  const expectEphemeral = async () => {
+    // Includes HttpOnly cookies and IndexedDB, which document.cookie cannot detect.
+    expect(await context.storageState({ indexedDB: true })).toEqual({ cookies: [], origins: [] })
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(0)
+  }
   const launch = page.locator('[data-action=scan]')
+  await expect(page.locator('#scan-notice')).toContainText('GitHub kan sätta kakor vid inloggning')
+  await expect(page.locator('#scan-notice a[href="/QReady/sv/integritet/"]')).toHaveText('Kakor och integritet')
+  await expectEphemeral()
   await expect(launch).toHaveAccessibleName('Logga in med GitHub')
   const mark = launch.locator('svg.github-mark[aria-hidden=true]')
   await expect(mark).toBeVisible()
@@ -168,6 +176,8 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
   await page.setViewportSize({ width: 1280, height: 910 })
   await page.getByRole('link', { name: 'English', exact: true }).first().click()
   await expect(launch).toHaveAccessibleName('Sign in with GitHub')
+  await expect(page.locator('#scan-notice')).toContainText('GitHub may set cookies at sign-in')
+  await expect(page.locator('#scan-notice a[href="/QReady/en/privacy/"]')).toHaveText('Cookies and privacy')
   await expect(mark).toBeVisible()
   await page.getByRole('link', { name: 'Svenska', exact: true }).first().click()
   await expect(launch).toHaveAccessibleName('Logga in med GitHub')
@@ -190,11 +200,13 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
   await expect(page.locator('#scan-notice')).toContainText('5 av 5')
   await expect(launch).toHaveAccessibleName('Skapa DNS-bevis')
   await expect(mark).toHaveCount(0)
+  await expectEphemeral()
   expect(calls.filter((x) => x.startsWith('POST'))).toEqual(['POST /session'])
   expect(requests.every((x) => !x.includes(domain))).toBe(true)
   await launch.click()
   await expect(page.locator('#scan-result')).toContainText(proof)
   expect(await page.content()).not.toContain('Signature=')
+  await expectEphemeral()
   await launch.click()
   await expect(page.getByRole('alert')).toContainText('fem försök')
   expect(calls.filter((x) => x.startsWith('POST'))).toEqual([
@@ -218,4 +230,5 @@ test('QR-37 QR-38 only an explicit OAuth return can contact a hosted service', a
     await page.evaluate(() => [localStorage.length, sessionStorage.length, location.search, document.cookie]),
   ).toEqual([0, 0, '', ''])
   expect(await page.content()).not.toContain(token)
+  await expectEphemeral()
 })

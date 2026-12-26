@@ -28,7 +28,7 @@ export function meta(lang:Lang,id:Page){
  guides:t('Steg för steg från första frågan till omtest. Välj den guide som passar din uppgift.','From the first question to a repeat check. Pick the guide for your task.'),
  help:t('Ordlista, vanliga frågor och felsökning för QReadys tester och rapporter.','Glossary, frequently asked questions and help with checks and reports.'),
  contribute:t('Hjälp till med ett exempel, en översättning, ett tillgänglighetstest eller kod.','Help with an example, a translation, an accessibility check or code.'),
- privacy:t('Vad händer med dina filer och svar när du använder QReady?','What happens to files and answers when you use QReady?'),
+ privacy:t('QReady sätter inga egna kakor och spårar inte dina besök. Här ser du vad som händer i webbläsaren, hos GitHub och vid ett domäntest.','QReady sets no cookies of its own and does not track visits. See what happens in your browser, on GitHub and during a domain check.'),
  licence:t('Villkor för användning, bidrag och distribution av QReady.','Terms for using, contributing to and distributing QReady.'),
  changes:t('Följ uppdateringar av kontroller, verktyg, format och regler.','Track changes to checks, tools, formats and rules.'),
  about:t('Ett tvåspråkigt projekt för praktisk kvantberedskap.','A bilingual project for practical quantum readiness.'),

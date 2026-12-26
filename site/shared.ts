@@ -24,7 +24,7 @@ export const pages=Object.keys(routes) as Page[]
 export const url=(lang:Lang,id:Page)=>base+lang+'/'+(id==='home'?'':routes[id][lang==='sv'?0:1]+'/')
 export const names=(t:T):Record<Page,string>=>({
  home:'QReady',dkim:t('Kontrollera DKIM','Check DKIM'),statistics:t('Statistik','Statistics'),start:t('Kom igång','Get started'),checks:t('Tester','Checks'),tools:t('Verktyg','Tools'),guides:t('Guider','Guides'),contribute:t('Bidra','Contribute'),
- qday:t('Vad är Q-day?','What is Q-day?'),report:t('Exempelrapport','Example report'),method:t('Metod','Method'),sources:t('Källor','Sources'),help:t('Hjälp','Help'),privacy:t('Integritet','Privacy'),licence:t('Licens','Licence'),about:t('Om QReady','About QReady'),changes:t('Ändringslogg','Changelog'),
+ qday:t('Vad är Q-day?','What is Q-day?'),report:t('Exempelrapport','Example report'),method:t('Metod','Method'),sources:t('Källor','Sources'),help:t('Hjälp','Help'),privacy:t('Kakor och integritet','Cookies and privacy'),licence:t('Licens','Licence'),about:t('Om QReady','About QReady'),changes:t('Ändringslogg','Changelog'),
  p1:t('Snabbtest','Quick check'),p2:t('Vad behöver skyddas längst?','What needs long-term protection?'),p3:t('Bedöm leverantörens svar','Review a supplier response'),p4:t('Öva en övergång','Rehearse a migration'),
  t1:t('Läs ett publikt certifikat','Inspect a public certificate'),t2:t('Granska en inventering','Review an inventory'),t3:t('Tolka en anslutning','Read a connection report'),t4:t('Jämför två mätningar','Compare two reports'),
  macos:'macOS',windows:'Windows',linux:'Linux',first:t('Kom igång på fem minuter','Get started in five minutes'),map:t('Inventera en tjänst','Map one service'),ask:t('Fråga leverantören','Ask your supplier'),action:t('Från svar till åtgärd','Turn answers into action'),tls:t('Vad mäter TLS-testet?','What does the TLS check measure?'),inventory:t('Läs en kryptoinventering','Read a cryptographic inventory'),repeat:t('Gör om testet','Repeat the check')
@@ -66,6 +66,7 @@ export const refs={
  inventory:'https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc',
  cbom:'https://cyclonedx.org/docs/1.6/json/',
  sweden:'https://www.ncsc.se/siteassets/publikationer/nationella-rekommendationer-for-overgangen-till-kvantsaker-kryptografi-2026_tga.pdf',
+ githubCookies:'https://docs.github.com/en/site-policy/privacy-policies/github-cookies',
  pages:'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages'
 }
 export const source=(key:keyof typeof refs,text:string)=>`<a href="${refs[key]}" rel="noreferrer">${text} ${icon('ArrowUpRight',15)}</a>`
