@@ -28,11 +28,20 @@ export function timeline(lang:Lang){
  return `<ol class="timeline">${items.map(([date,s,body])=>`<li><strong>${date}</strong> · ${s}<p>${body}</p></li>`).join('')}</ol>`
 }
 export function shortCase(lang:Lang){
- const {t,cta}=ui(lang)
- return `<div class="case"><div><h3>${t('Ett avtal ska vara hemligt i tio år','A contract must stay private for ten years')}</h3><p>${t('Någon skulle kunna spara krypterad trafik i dag och läsa den senare. När är det klokt att börja?','Someone could store encrypted traffic today and read it later. When should you start preparing?')}</p></div>
- <div><div class="actions">${button('today',t('Börja i dag','Start today'))}${button('wait',t('Vänta på Q-day','Wait for Q-day'))}</div>
- <div aria-live="polite"><p id="today" hidden>${t('Precis. Börja med att hitta avtalet och fråga vem som ansvarar för arkivet.','Exactly. Find the contract and ask who manages its archive.')}</p><p id="wait" hidden>${t('Då kan en kopia redan ha sparats. Att hitta alla system och testa byten tar tid.','A copy may already have been saved by then. Mapping systems and testing changes takes time.')}</p></div>
- ${cta('p2',t('Öva på fler exempel','Try more examples'),'plain')}</div></div>`
+ const {t,link}=ui(lang)
+ const option=(id:string,label:string)=>button(id,`<span class="case-pick" aria-hidden="true"></span>${label}`,'btn secondary',`aria-pressed="false" aria-controls="${id}"`)
+ return `<section class="case" aria-labelledby="case-title">
+ <span class="case-label">${icon('FileLock2',18)}${t('Kort övning','Quick exercise')}</span>
+ <div class="case-story"><h3 id="case-title">${t('Ett avtal ska vara hemligt i tio år','A contract must stay private for ten years')}</h3>
+ <p>${t('Om någon sparar den krypterade trafiken i dag kan avtalet gå att läsa i framtiden.','Someone who saves the encrypted traffic today could read the contract years from now.')}</p></div>
+ <div class="case-question js" role="group" aria-labelledby="case-question">
+ <h3 id="case-question">${t('När bör ni se över skyddet?','When should you review its protection?')}</h3>
+ <div class="case-choices">${option('today',t('Börja i dag','Start today'))}${option('wait',t('Vänta på Q-day','Wait for Q-day'))}</div></div>
+ <div class="case-answer" aria-live="polite">
+ <p id="today" hidden>${icon('CircleCheck',20)}<span><b>${t('Precis.','Exactly.')}</b> ${t('Ta reda på hur avtalet överförs och var det sparas. Fråga sedan vem som ansvarar för skyddet.','Find out how the contract is transmitted and stored. Then ask who is responsible for protecting it.')}</span></p>
+ <p id="wait" hidden>${icon('Lightbulb',20)}<span><b>${t('Då kan det vara för sent.','That could be too late.')}</b> ${t('En kopia kan redan ha sparats. Börja med att kartlägga hur ni skickar och lagrar avtalet.','A copy may already exist. Start by mapping how you send and store the contract.')}</span></p>
+ </div>
+ ${link('p2',t('Öva på fler exempel','Try more examples')+icon('ArrowRight',17),'textlink case-more')}</section>`
 }
 export function platforms(lang:Lang){
  const {t,n,link}=ui(lang)

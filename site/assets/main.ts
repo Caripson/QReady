@@ -169,7 +169,10 @@ document.addEventListener('click',async ev=>{
   return
  }
  if(act==='today'||act==='wait'){
-  for(const key of ['today','wait'])document.getElementById(key)!.hidden=key!==act
+  for(const key of ['today','wait']){
+   document.getElementById(key)!.hidden=key!==act
+   document.querySelector('.case [data-action="'+key+'"]')?.setAttribute('aria-pressed',String(key===act))
+  }
   return
  }
  if(act==='copy-code'){
