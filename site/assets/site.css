@@ -390,3 +390,17 @@ dialog.pdf-preview{width:min(94%,820px)}
  #print-pdf canvas{display:block;page:qready-pdf;max-width:none;width:209.9mm;height:296.9mm;break-after:page;break-inside:avoid}
  #print-pdf canvas:last-child{break-after:auto}
 }
+.test-tabs{gap:clamp(12px,1.55vw,24px)}
+.test-tabs .tab{display:inline-flex;align-items:center;color:var(--copy);gap:8px;line-height:1.25;text-decoration:none;padding:12px 0 14px;font-size:.95rem;font-weight:600;min-height:44px;background:transparent;border:none;cursor:pointer}
+.test-tabs .tab:hover,.test-tabs .tab[aria-pressed=true]{color:var(--teal)}
+.test-tabs .tab[aria-pressed=true]{border-bottom:2px solid currentColor;font-weight:740;margin-bottom:-1px}
+.browser-card>div>p{margin:0 0 20px}
+.browser-card .scan-facts{margin-top:15px}
+.offer-result{margin-bottom:20px;padding:19px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.offer-result h2{color:var(--teal);display:flex;align-items:center;gap:8px;font-size:1.1rem;letter-spacing:normal}
+.offer-result dl{margin:12px 0}
+.offer-result p{font-size:.875rem;margin:10px 0 0}
+@media(max-width:1100px){.test-tabs .tab,.test-tabs a{gap:5px;font-size:.84rem}}
+@media(max-width:940px){.test-tabs svg{display:none}.test-tabs{justify-content:space-between}}
+@media(max-width:500px){.test-tabs .tab,.test-tabs a{font-size:.81rem}.test-tabs{gap:5px}}
+@media(max-width:360px){.test-tabs .tab,.test-tabs a{font-size:.74rem;letter-spacing:-.3px}.test-tabs{gap:3px}}

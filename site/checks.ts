@@ -1,3 +1,4 @@
+import type {Offer} from './assets/browser'
 import {domainIntro} from './domain'
 import {type T,type Lang,type Page,type Check,type Icon,checks,ui,icon,card,button,fold,url} from './shared'
 import {type Quick,type Task,type Report,type Answer,answer,blank,plan,technicalPlan,demo,coverage} from '../core/model'
@@ -27,7 +28,7 @@ export function catalogue(lang:Lang){
  }).join('')}</div>`).join('')}`
 }
 export function empty(){
- return {session:'',sessionUntil:0,remaining:0,resetAt:0,host:'',authorized:false,challenge:'',expires:0,quick:blank(),step:0,done:false,answers:[] as number[],flags:[] as number[],edits:{} as Edits,day:new Date().toISOString().slice(0,10),report:undefined as Report|undefined,previous:undefined as Report|undefined,issue:'',reading:false,skipped:false,custom:false,info:''}
+ return {browserView:false,offer:undefined as Offer|undefined,session:'',sessionUntil:0,remaining:0,resetAt:0,host:'',authorized:false,challenge:'',expires:0,quick:blank(),step:0,done:false,answers:[] as number[],flags:[] as number[],edits:{} as Edits,day:new Date().toISOString().slice(0,10),report:undefined as Report|undefined,previous:undefined as Report|undefined,issue:'',reading:false,skipped:false,custom:false,info:''}
 }
 export type State=ReturnType<typeof empty>
 export function activeTasks(id:Page,s:State):Task[]{

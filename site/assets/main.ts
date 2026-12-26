@@ -1,3 +1,4 @@
+import {cancelBrowser,inspectBrowser} from './browser'
 import {signOut} from './auth'
 import {cancelHandoff,handoff,receiveHost} from './handoff'
 import {cancelCheck,scan} from './measure'
@@ -14,7 +15,7 @@ let state=empty(),dirty=false,showingPair=false
 const jobs=new Map<number,{reader:Worker,timeout:number}>()
 const interactive=!!mount()
 function stop(slot?:number){
- if(slot===undefined){cancelCheck();cancelHandoff()}
+ if(slot===undefined){cancelCheck();cancelHandoff();cancelBrowser()}
  for(const [key,job] of jobs)if(slot===undefined||key===slot){
  job.reader.terminate();clearTimeout(job.timeout);jobs.delete(key)
  }
@@ -64,7 +65,7 @@ function switchLang(){
  shell.replaceWith(next);alt.content.append(shell)
  lang=lang==='sv'?'en':'sv';root.lang=lang
  // Never put answers in history. Keep a single entry for this exercise.
- history.replaceState(null,'',url(lang,id))
+ history.replaceState(null,'',url(lang,id)+(state.browserView?'#browser':''))
  const canon=document.querySelector<HTMLLinkElement>('link[rel=canonical]')!
  canon.href=new URL(url(lang,id),canon.href).href
  const desc=document.querySelector<HTMLMetaElement>('meta[name=description]')!
@@ -170,6 +171,14 @@ document.addEventListener('click',async ev=>{
  }
  if(!interactive)return
  if(act==='reset'||act==='cancel'){confirmLeave(()=>{reset();if(act==='cancel')location.assign(url(lang,'checks'))});return}
+ if(act==='browser-view'||act==='domain-view'){
+ stop()
+ state.issue=''
+ state.browserView=act==='browser-view'
+ history.replaceState(null,'',url(lang,id)+(state.browserView?'#browser':''))
+ refresh(act);return
+ }
+ if(act==='browser-test'){await inspectBrowser(state,refresh);return}
  if(act==='scan'){
  const current=state
  cancelHandoff()
@@ -243,6 +252,7 @@ document.addEventListener('keydown',ev=>{
  }
 })
 if(interactive){
+ if(id==='home'&&location.hash==='#browser')state.browserView=true
  refresh()
  if(id==='home')receiveHost(lang,state,refresh)
  window.addEventListener('beforeunload',event=>{

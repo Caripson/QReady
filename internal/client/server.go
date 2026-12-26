@@ -1,6 +1,7 @@
 package client
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -148,6 +149,7 @@ func serve(l language, port int) int {
 	}
 	addr := fmt.Sprintf("127.0.0.1:%d", port)
 	handler := api(addr, measure)
+	browser := browserAPI(addr)
 	static := http.StripPrefix("/QReady/", http.FileServerFS(site))
 	router := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -157,6 +159,10 @@ func serve(l language, port int) int {
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 		if r.Host != addr {
 			w.WriteHeader(403)
+			return
+		}
+		if r.URL.Path == "/QReady/api/browser" {
+			browser.ServeHTTP(w, r)
 			return
 		}
 		if r.URL.Path == "/QReady/api/check" {
@@ -184,6 +190,18 @@ func serve(l language, port int) int {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.WriteHeader(404)
 			w.Write(b)
+			return
+		}
+		if file == "sv/index.html" || file == "en/index.html" {
+			data, err := fs.ReadFile(site, file)
+			if err != nil {
+				w.WriteHeader(503)
+				return
+			}
+			// Only loopback pages can offer the optional ClientHello test.
+			data = bytes.Replace(data, []byte("connect-src 'self'"), []byte("connect-src 'self' https://127.0.0.1:*"), 1)
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			http.ServeContent(w, r, "index.html", time.Time{}, bytes.NewReader(data))
 			return
 		}
 		static.ServeHTTP(w, r)
