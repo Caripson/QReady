@@ -161,6 +161,12 @@ document.addEventListener('click',async ev=>{
   const open=nav.classList.toggle('open');el.setAttribute('aria-expanded',String(open))
   return
  }
+ if(act==='show-pq'||act==='show-other'){
+  const group=act==='show-pq'?'0':'1'
+  document.querySelectorAll<HTMLElement>('[data-share]').forEach(x=>x.hidden=x.dataset.share!==group)
+  document.querySelectorAll<HTMLElement>('.graph [data-action]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.action===act)))
+  return
+ }
  if(act==='today'||act==='wait'){
   for(const key of ['today','wait'])document.getElementById(key)!.hidden=key!==act
   return

@@ -1,3 +1,4 @@
+import {studies} from './content/statistics'
 import {type Page,type Lang,type T,ui,icon,base,url,github,stamp,button,brandMark,isCheck,isInteractive,systems,guidePages,checks,intro} from './shared'
 import {home,artwork,pathways,qdayText} from './home'
 import {toolVersion} from '../core/model'
@@ -6,7 +7,7 @@ import {guideLibrary,guideArticle,guides,type Guide} from './content/guides'
 import {info} from './content/info'
 import {platform} from './content/platform'
 import {escapeHTML as e} from '../core/export'
-const nav:Page[]=['start','checks','tools','guides','contribute']
+const nav:Page[]=['start','checks','tools','guides','statistics']
 export function meta(lang:Lang,id:Page){
  const {n,t}=ui(lang)
  let title=n[id],desc=''
@@ -17,6 +18,7 @@ export function meta(lang:Lang,id:Page){
  desc=t('Verifiera verktyget, kör exemplet och läs en lokal rapport på ','Verify the tool, run the demo and read a local report on ')+n[id]+'.'
  }else{
  const data:Partial<Record<Page,string>>={
+ statistics:t('Hur vanligt är postkvantnyckelutbyte på webben? Två studier från december 2026 jämför stöd för TLS, certifikat och e-postsignering.','How common is post-quantum key exchange on the web? Two December 2026 studies cover TLS support, certificates and email signing.'),
  home:t('Testa TLS och granska era certifikat, nyckelutbyten och postkvantstöd. Få en handlingsplan.','Inspect TLS, certificates, key agreement and post-quantum support. Get an action plan.'),
  start:t('Välj ett exempel eller en roll. Du behöver varken konto eller egna filer.','Choose an example or a role. No account or files required.'),
  qday:qdayText(lang),checks:t('Börja med en övning eller granska ett tekniskt underlag i webbläsaren.','Start with an exercise or inspect technical evidence in your browser.'),
@@ -33,6 +35,7 @@ export function meta(lang:Lang,id:Page){
  method:t('Så skiljer QReady på egen bedömning, konfiguration och observerad användning.','How QReady separates self-assessments, configuration and observed use.')
  }
  desc=data[id]!
+ if(id==='statistics')title=t('Postkvantstöd på webben','Post-quantum adoption on the web')
  if(id==='home')title=t('Hur kvantredo är din domän?','Is your domain quantum ready?')
  }
  const seoTitle=(id==='qday'?title+t(' Så förbereder ni er',' How to prepare'):title)+' | QReady'
@@ -63,7 +66,7 @@ function footer(lang:Lang){
  const group=(title:string,pages:Page[])=>`<div><b>${title}</b>${pages.map(p=>link(p)).join('')}</div>`
  return `<footer><div class="wrap"><div class="footer"> <div>${brand(lang)}<p>${stamp(t)}</p><small>${t('Förhandsversion','Preview')} · v${toolVersion}</small></div>
  ${group(t('Utforska','Explore'),['qday','checks','report','tools','guides'])}
- ${group(t('Underlag','Reference'),['method','sources','changes','privacy','licence'])}
+ ${group(t('Underlag','Reference'),['statistics','method','sources','changes','privacy','licence'])}
  <div><b>QReady</b>${link('about')}${link('help')}${link('contribute')}${link('contribute',t('Kontakt','Contact'))}<a href="${github}">GitHub ${icon('ArrowUpRight',15)}</a></div>
  </div></div></footer>`
 }
@@ -77,6 +80,7 @@ function inside(lang:Lang,id:Page){
  const lead=intro(isCheck(id)?id.toUpperCase()+' · '+(id[0]==='p'?t('Praktisk övning','Practical exercise'):t('Tekniskt test','Technical check')):section,title,desc)
  let body=''
  if(id==='checks')body=catalogue(lang)
+ else if(id==='statistics')body=studies(lang)
  else if(id==='guides')body=guideLibrary(lang)
  else if(guidePages.some(g=>g===id))body=guideArticle(lang,id as Guide)
  else if(systems.some(s=>s===id))body=platform(lang,id as typeof systems[number])

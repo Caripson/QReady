@@ -1,3 +1,4 @@
+import measurements from './content/measurements.json'
 import { ArrowRight,ArrowUpRight,ArrowLeft,ArrowDown,Menu,Moon,Sun,Clock3,ShieldCheck,LockKeyhole,FileText,Compass,Building2,CodeXml,BookOpen,Monitor,Terminal,Languages,FileCheck2,FlaskConical,KeyRound,Globe2,ClipboardList,Copy,Check,X,Download,Printer,RotateCcw,Info,CircleHelp,CircleCheck,TriangleAlert,CircleMinus,CircleDashed,ChevronDown,ChevronRight,ChevronLeft,FolderOpen,GitCompareArrows,Upload,Lightbulb,UserRound,CalendarDays,Search,MessageSquareText,Layers3,Network,Workflow,PenLine,Shield,ScrollText,FileJson,NotebookPen,ClipboardCheck,Eye,LifeBuoy,SquareTerminal,FileSearch,Loader,HeartHandshake,Globe,Timer,MousePointerClick,ArrowUp,FileLock2,HelpCircle, type IconNode} from 'lucide'
 import {escapeHTML as e} from '../core/export'
 const icons={ArrowRight,ArrowUpRight,ArrowLeft,ArrowDown,Menu,Moon,Sun,Clock3,ShieldCheck,LockKeyhole,FileText,Compass,Building2,CodeXml,BookOpen,Monitor,Terminal,Languages,FileCheck2,FlaskConical,KeyRound,Globe2,ClipboardList,Copy,Check,X,Download,Printer,RotateCcw,Info,CircleHelp,CircleCheck,TriangleAlert,CircleMinus,CircleDashed,ChevronDown,ChevronRight,ChevronLeft,FolderOpen,GitCompareArrows,Upload,Lightbulb,UserRound,CalendarDays,Search,MessageSquareText,Layers3,Network,Workflow,PenLine,Shield,ScrollText,FileJson,NotebookPen,ClipboardCheck,Eye,LifeBuoy,SquareTerminal,FileSearch,Loader,HeartHandshake,Globe,Timer,MousePointerClick,ArrowUp,FileLock2,HelpCircle}
@@ -13,7 +14,7 @@ export const base='/QReady/'
 export const github='https://github.com/Caripson/QReady'
 export const host='https://caripson.github.io'
 export const routes={
- home:['',''], start:['kom-igang','get-started'], qday:['q-day','q-day'], checks:['tester','checks'], tools:['verktyg','tools'], guides:['guider','guides'], contribute:['bidra','contribute'], report:['rapport','report'], method:['metod','method'], sources:['kallor','sources'], help:['hjalp','help'], privacy:['integritet','privacy'], licence:['licens','licence'], about:['om','about'], changes:['andringar','changes'],
+ home:['',''], statistics:['statistik','statistics'], start:['kom-igang','get-started'], qday:['q-day','q-day'], checks:['tester','checks'], tools:['verktyg','tools'], guides:['guider','guides'], contribute:['bidra','contribute'], report:['rapport','report'], method:['metod','method'], sources:['kallor','sources'], help:['hjalp','help'], privacy:['integritet','privacy'], licence:['licens','licence'], about:['om','about'], changes:['andringar','changes'],
  p1:['tester/snabbtest','checks/quick-check'],p2:['tester/skyddstid','checks/protection'],p3:['tester/leverantor','checks/supplier'],p4:['tester/overgang','checks/migration'],t1:['tester/certifikat','checks/certificate'],t2:['tester/inventering','checks/inventory'],t3:['tester/anslutning','checks/connection'],t4:['tester/jamfor','checks/compare'],
  macos:['verktyg/macos','tools/macos'],windows:['verktyg/windows','tools/windows'],linux:['verktyg/linux','tools/linux'],
  first:['guider/fem-minuter','guides/five-minutes'],map:['guider/inventera','guides/map'],ask:['guider/fraga-leverantoren','guides/ask-your-supplier'],action:['guider/handlingsplan','guides/action-plan'],tls:['guider/tls','guides/tls'],inventory:['guider/kryptoinventering','guides/cryptographic-inventory'],repeat:['guider/omtest','guides/repeat']
@@ -22,7 +23,7 @@ export type Page=keyof typeof routes
 export const pages=Object.keys(routes) as Page[]
 export const url=(lang:Lang,id:Page)=>base+lang+'/'+(id==='home'?'':routes[id][lang==='sv'?0:1]+'/')
 export const names=(t:T):Record<Page,string>=>({
- home:'QReady',start:t('Kom igång','Get started'),checks:t('Tester','Checks'),tools:t('Verktyg','Tools'),guides:t('Guider','Guides'),contribute:t('Bidra','Contribute'),
+ home:'QReady',statistics:t('Statistik','Statistics'),start:t('Kom igång','Get started'),checks:t('Tester','Checks'),tools:t('Verktyg','Tools'),guides:t('Guider','Guides'),contribute:t('Bidra','Contribute'),
  qday:t('Vad är Q-day?','What is Q-day?'),report:t('Exempelrapport','Example report'),method:t('Metod','Method'),sources:t('Källor','Sources'),help:t('Hjälp','Help'),privacy:t('Integritet','Privacy'),licence:t('Licens','Licence'),about:t('Om QReady','About QReady'),changes:t('Ändringslogg','Changelog'),
  p1:t('Snabbtest','Quick check'),p2:t('Vad behöver skyddas längst?','What needs long-term protection?'),p3:t('Bedöm leverantörens svar','Review a supplier response'),p4:t('Öva en övergång','Rehearse a migration'),
  t1:t('Läs ett publikt certifikat','Inspect a public certificate'),t2:t('Granska en inventering','Review an inventory'),t3:t('Tolka en anslutning','Read a connection report'),t4:t('Jämför två mätningar','Compare two reports'),
@@ -52,6 +53,7 @@ export function card(lang:Lang,id:Page,i:Icon,title:string,desc:string,time:stri
  return `<a class="card ${style}" href="${url(lang,id)}"><div class="cardtop"><span class="tile">${icon(i,26)}</span>${icon('ArrowUpRight',22)}</div><h3>${title}</h3><p>${desc}</p>${time?`<span class="time">${icon('Clock3',16)}${time}</span>`:''}</a>`
 }
 export const refs={
+ hostinger:measurements.hostinger.url,pluto:measurements.pluto.url,
  nist:'https://csrc.nist.gov/projects/post-quantum-cryptography',
  first:'https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards',
  ncsc:'https://www.ncsc.se/sv/aktuellt/oka-takten-i-overgangen-till-kvantsaker-kryptografi/',

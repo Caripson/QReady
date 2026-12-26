@@ -1,3 +1,4 @@
+import {miniStats} from './content/statistics'
 import {type Lang,ui,icon,card,base,button,source,fold,systems,url} from './shared'
 import {demo,toolVersion} from '../core/model'
 import {reportList} from './report'
@@ -47,6 +48,7 @@ export function home(lang:Lang){
  ${card(lang,'t4','GitCompareArrows',t('Jämför rapporter','Compare reports'),t('Följ ett byte över tid. Hitta ändringar, saknade kontroller och nya beroenden.','Follow a migration over time. Find changes, missing checks and new dependencies.'),'QReady JSON','purple')}
  </div></div>
  <section class="band"><div class="wrap block split"><div><span class="over">${t('Exempelrapport','Example report')}</span><h2>${t('Hybridnyckelutbyte. Klassisk signatur.','Hybrid key agreement. Traditional signature.')}</h2><p>${t('Det ena kan vara infört innan det andra är på plats. Följ en fiktiv TLS-session från förhandling till rotcertifikat och se varför två kontroller återstår.','One can be in place before the other. Follow a fictional TLS session from handshake to root certificate and see why two checks remain.')}</p>${cta('report',t('Öppna hela rapporten','Open full report'))}</div><div class="panel">${reportList(lang,demo(),true)}</div></div></section>
+ ${miniStats(lang)}
  ${pathways(lang)}
  <section class="band"><div class="wrap block"><div class="split"><div><span class="over">${t('Vad händer nu?','What’s happening now?')}</span><h2>${t('Vad är Q-day?','What is Q-day?')}</h2><p>${qdayText(lang)}</p>${cta('qday',t('Läs om Q-day','Learn about Q-day'),'plain')}</div>${timeline(lang)}</div>${shortCase(lang)}</div></section>
  <section class="wrap block"><div class="section-top"><h2>${t('Kör lokalt','Run locally')}</h2>${cta('tools',t('Alla verktyg','All tools'),'plain')}</div>${platforms(lang)}</section>`

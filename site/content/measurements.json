@@ -1,0 +1,17 @@
+{
+ "checked": "2026-12-26",
+ "hostinger": {
+  "url":"https://www.hostinger.com/blog/post-quantum-readiness-data/",
+  "published":"2026-12-16", "completedBy":"2026-12-09",
+  "domainsMillions":365.8, "httpsMillions":247.1,
+  "offeringMillions":179.0, "otherMillions":68.2, "plainEstimateMillions":15,
+  "share":72.4,
+  "generic":75.3, "countryCode":65.8,
+  "examples":[[".au",81.3],[".uk",79.4],[".nl",56.2],[".de",51.3]]
+ },
+ "pluto":{
+  "url":"https://pluto.security/blog/are-you-post-quantum-ready/",
+  "published":"2026-12-08", "companies":495, "sites":5231,
+  "rsaCertificate":482, "missingExchange":415,"publishedDKIM":388
+ }
+}
