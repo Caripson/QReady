@@ -1,0 +1,1 @@
+{"format":"QReady-Metadata-1","ssh":[{"use":"agreement","algorithm":"X25519"},{"use":"signature","algorithm":"Ed25519"}],"vpn":[{"use":"symmetric","algorithm":"AES-256-GCM"}],"dependencies":[{"name":"OpenSSL","version":"3.5.0"}]}
