@@ -19,7 +19,15 @@ function stop(slot?:number){
 function refresh(focus?:string){
  const container=mount()
  if(!container)return
- container.innerHTML=renderExercise(lang,id,state)
+ const view=renderExercise(lang,id,state)
+ // Do not replace file inputs while a second native picker may be open.
+ if(id==='t4'&&container.querySelector('.files')){
+ const next=document.createElement('template')
+ next.innerHTML=view
+ for(const selector of ['.files [aria-live]','#technical-result']){
+ container.querySelector(selector)!.replaceWith(next.content.querySelector(selector)!)
+ }
+ }else container.innerHTML=view
  if(focus){
   const node=focus==='step'?container.querySelector<HTMLElement>('[data-focus],h2'):container.querySelector<HTMLElement>('[data-action="'+focus+'"]')
   if(node){if(focus==='step')node.tabIndex=-1;node.focus({preventScroll:true})}
