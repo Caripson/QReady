@@ -1,0 +1,38 @@
+QReady · Skapat av Johan Caripson · Apache-2.0
+================================================
+Kontrollera hela arkivets SHA-256 och GitHub-byggintyget för samma version
+före körning. Följ organisationens regler om körning och signering.
+Avbryt vid avvikelse eller blockering. Läs startskriptet. Ingen installation,
+administratörsbehörighet, automatisk uppdatering eller nätinstallation behövs.
+
+Öppna arkivets uppackade mapp i Terminal eller PowerShell 7.
+
+macOS
+  /bin/sh ./qready-macos.sh serve --lang sv
+  /bin/sh ./qready-macos.sh demo --lang sv --out ./resultat
+
+Windows
+  .\QReady.ps1 -Mode Serve -Language sv
+  .\QReady.ps1 -Mode Demo -Language sv -OutputDirectory .\resultat
+
+Linux
+  /bin/sh ./qready-linux.sh serve --lang sv
+  /bin/sh ./qready-linux.sh demo --lang sv --out ./resultat
+
+Webbläsarläget körs bara på 127.0.0.1. Öppna adressen som skrivs ut.
+Domänkontrollen kräver tillstånd. Den gör DNS-uppslag och en TLS-anslutning
+till port 443. Namnet visas lokalt. Webbläsartestet läser bara ett lokalt
+ClientHello. Avsluta med Ctrl+C. Exportera via PDF-rapport eller Spara plan.
+
+Demo fungerar utan nätverk. Öppna resultat/report.html. Två av fyra kontroller
+är bedömda. Arkiv och äldre integration saknar underlag. Öppna report.json i
+den lokala visaren. Befintliga mappar skrivs aldrig över.
+
+Kör help --lang sv eller -Mode Help -Language sv för övriga lägen. Börja med
+preview. Använd enbart publika certifikat och den filtrerade metadatamallen.
+Inga privata nycklar, personuppgifter eller konfigurationsfiler.
+Windows använder -InputFile, -Domain, -ConfirmScope, -Authorized och -Cbom.
+Jämför rapporterna före delning. Rensa och radera kopior du inte behöver.
+
+Avslutskoder · 0 klart, 1 kvarstående kontroller, 2 ogiltigt val eller
+underlag, 3 miljö- eller skrivfel, 130 avbrutet TLS-test.

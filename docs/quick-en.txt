@@ -1,0 +1,38 @@
+QReady · Created by Johan Caripson · Apache-2.0
+================================================
+Check the entire archive's SHA-256 and GitHub build attestation for the same
+version before running. Respect your organisation's code signing policies.
+Stop if blocked or if anything differs. Inspect the launcher. No installation,
+administrator access, automated update or network installer is required.
+
+Open the extracted directory in Terminal or PowerShell 7.
+
+macOS
+  /bin/sh ./qready-macos.sh serve --lang en
+  /bin/sh ./qready-macos.sh demo --lang en --out ./results
+
+Windows
+  .\QReady.ps1 -Mode Serve -Language en
+  .\QReady.ps1 -Mode Demo -Language en -OutputDirectory .\results
+
+Linux
+  /bin/sh ./qready-linux.sh serve --lang en
+  /bin/sh ./qready-linux.sh demo --lang en --out ./results
+
+The local viewer listens only on 127.0.0.1. Open the printed address.
+An authorised domain check performs DNS resolution and one TLS connection
+to port 443. The name is shown locally. The browser test reads only the local
+ClientHello. Press Ctrl+C to stop. Export using PDF report or Save plan.
+
+Demo works offline. Open results/report.html. Two out of four checks are
+assessed. The archive and legacy integration lack evidence. Open report.json
+with the local viewer. Existing directories are never overwritten.
+
+Use help --lang en or -Mode Help -Language en for additional modes. Begin
+with preview. Supply only public certificates or the filtered metadata format.
+Never supply private keys, personal information or raw configuration files.
+On Windows use -InputFile, -Domain, -ConfirmScope, -Authorized and -Cbom.
+Review reports before sharing. Clear the viewer and delete unnecessary copies.
+
+Exit codes · 0 complete, 1 unassessed checks, 2 invalid selection or input,
+3 environment or write error, 130 interrupted TLS check.
