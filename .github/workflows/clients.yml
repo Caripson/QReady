@@ -1,0 +1,93 @@
+name: Build and verify clients
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.repository == 'Caripson/QReady' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci --no-fund --no-audit
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: npm run check
+      - run: npm run package
+      - name: Verify deterministic archives
+        run: |
+          cp artifacts/SHA256SUMS /tmp/first
+          npm run package
+          cmp /tmp/first artifacts/SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: clients
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
+  smoke:
+    needs: package
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15, windows-2025, ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: clients
+          path: artifacts
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci --no-fund --no-audit
+      - if: runner.os == 'Windows'
+        run: python scripts/smoke.py --keep-results
+      - if: runner.os != 'Windows'
+        run: python3 scripts/smoke.py --keep-results
+      - run: node scripts/schemas.mjs
+      - run: npx tsx scripts/parity.ts
+      - name: Run offline on Debian 12 as an unprivileged user
+        if: matrix.os == 'ubuntu-24.04'
+        run: >-
+          docker run --rm --network none --user 65534:65534
+          -v "$PWD:/src:ro" -w /src
+          public.ecr.aws/docker/library/python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
+          python3 scripts/smoke.py --no-listener
+
+  attest:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: clients
+          path: artifacts
+      - run: cd artifacts && sha256sum --check SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: 'artifacts/*'
+          create-storage-record: false

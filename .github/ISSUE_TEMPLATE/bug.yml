@@ -1,0 +1,22 @@
+name: Unexpected behaviour · Fel
+description: Unexpected behaviour · Fel
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is public. Use invented examples only. Keep real domains, customer data, mail, reports and keys private. [Report security concerns privately](https://github.com/Caripson/QReady/security/advisories/new).
+
+        Ärendet blir offentligt. Använd bara fiktiva exempel. Utelämna riktiga domäner, kunduppgifter, mejl, rapporter och nycklar. [Anmäl säkerhetsproblem privat](https://github.com/Caripson/QReady/security/advisories/new).
+  - type: input
+    id: page
+    attributes:
+      label: QReady page, tool or version · Sida, verktyg eller version
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: Details · Detaljer
+      description: Steps with synthetic data, expected and actual result · Steg med fiktiva data samt väntat och faktiskt resultat
+    validations:
+      required: true
