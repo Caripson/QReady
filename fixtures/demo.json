@@ -1,0 +1,6 @@
+[
+ {"asset":"A","control":"tls-group","source":"session","use":"agreement","value":"X25519MLKEM768","observedAt":"2026-12-10T10:00:00Z"},
+ {"asset":"A","control":"tls-signature","source":"certificate","use":"signature","value":"ECDSA","observedAt":"2026-12-10T10:00:00Z"},
+ {"asset":"A","control":"archive","source":"unknown","use":"storage","value":"","reason":"missing","observedAt":"2026-12-10T10:00:00Z"},
+ {"asset":"A","control":"legacy","source":"unknown","use":"integration","value":"","reason":"missing","observedAt":"2026-12-10T10:00:00Z"}
+]

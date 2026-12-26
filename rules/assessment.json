@@ -1,0 +1,12 @@
+{
+  "version": "2026.12.1",
+  "maxAgeDays": 90,
+  "rules": [
+    {"id":"KA-01","use":"agreement","sources":["session"],"values":["X25519MLKEM768","SecP256r1MLKEM768","SecP384r1MLKEM1024"],"status":"verified","reference":"rfc10024"},
+    {"id":"KA-02","use":"agreement","sources":["session"],"values":["X25519","P-256","P-384","P-521"],"status":"migrate","reference":"ncsc"},
+    {"id":"SIG-01","use":"signature","sources":["certificate"],"values":["RSA","ECDSA","Ed25519","Ed448","DSA"],"status":"migrate","reference":"ncsc"},
+    {"id":"SIG-02","use":"signature","sources":["certificate"],"values":["ML-DSA","SLH-DSA"],"status":"verified","reference":"nist"},
+    {"id":"SYM-01","use":"symmetric","sources":["session"],"values":["AES-256-GCM","AES-128-GCM","CHACHA20-POLY1305"],"status":"partial","reference":"inventory"},
+    {"id":"HASH-01","use":"hash","sources":["session"],"values":["SHA-256","SHA-384"],"status":"partial","reference":"inventory"}
+  ]
+}
