@@ -1,4 +1,4 @@
-package main
+package client
 
 import (
 	"context"
@@ -21,10 +21,10 @@ func TestDemo(t *testing.T) {
 	}
 	for _, lang := range []string{"sv", "en"} {
 		dir := filepath.Join(t.TempDir(), "Ny mapp åäö")
-		if run([]string{"demo", "--lang", lang, "--out", dir, "--cbom"}) != 0 {
+		if Run([]string{"demo", "--lang", lang, "--out", dir, "--cbom"}) != 0 {
 			t.Fatal("demo")
 		}
-		if run([]string{"demo", "--out", dir}) == 0 {
+		if Run([]string{"demo", "--out", dir}) == 0 {
 			t.Fatal("overwrite")
 		}
 		for _, name := range []string{"report.html", "report.json", "actions.csv", "report.cbom.json"} {
@@ -36,10 +36,10 @@ func TestDemo(t *testing.T) {
 	}
 }
 func TestLocalOnly(t *testing.T) {
-	if run([]string{"preview", "--file", "missing.pem"}) != 0 {
+	if Run([]string{"preview", "--file", "missing.pem"}) != 0 {
 		t.Fatal("preview opened the file")
 	}
-	if run([]string{"inventory", "--file", "../fixtures/example.pem", "--out", t.TempDir()}) == 0 {
+	if Run([]string{"inventory", "--file", "../../fixtures/example.pem", "--out", t.TempDir()}) == 0 {
 		t.Fatal("missing explicit confirmation")
 	}
 	for _, bad := range []string{"", "localhost", "127.0.0.1", "example.org:443", "https://example.org", "a.b/c", "a.b,c.d", "a b.c", "-site.example"} {
@@ -51,7 +51,7 @@ func TestLocalOnly(t *testing.T) {
 		t.Fatal("valid hostname")
 	}
 	for _, name := range []string{"example.pem", "metadata.json"} {
-		r, err := inventory("../fixtures/"+name, now())
+		r, err := inventory("../../fixtures/"+name, now())
 		if err != nil {
 			t.Fatal(err)
 		}
