@@ -1,0 +1,47 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {demo,coverage,secondDemo} from '../core/model'
+import {parseReport,cbom,inspectBytes} from '../core/files'
+import {parseCertificate} from '../core/cert'
+const at='2026-12-27T00:00:00Z'
+const pem=readFileSync('fixtures/example.pem')
+const der=Buffer.from(pem.toString().split('-----')[2],'base64')
+const parse=(r:unknown,compare=false)=>parseReport(JSON.stringify(r),at,compare)
+test('QR-17 one public certificate only, no identifiers',()=>{
+ const a=parseCertificate(pem,at)
+ assert.deepEqual(a,parseCertificate(der,at))
+ assert.equal(a.client.key,'EC')
+ assert.equal(a.client.signature,'ECDSA')
+ assert.equal(a.assessments.find(o=>o.use==='signature')?.status,'migrate')
+ assert.ok(!JSON.stringify(a).includes('demo.invalid'))
+ for(const val of [Buffer.concat([pem,pem]),Buffer.concat([der,der]),Buffer.concat([pem,Buffer.from('PRIVATE KEY')]),Buffer.from('-----BEGIN PRIVATE KEY-----\nAQID\n-----END PRIVATE KEY-----'),Buffer.alloc(65537),Buffer.alloc(0),der.subarray(0,20)])assert.throws(()=>parseCertificate(val,at))
+})
+test('QR-18 rules and evidence must agree',()=>{
+ const d=demo()
+ assert.deepEqual(parse(d),d)
+ const bad=structuredClone(d)
+ bad.assessments[0].status='verified'
+ assert.throws(()=>parse(bad))
+ assert.throws(()=>parse({...d,extra:'leak'}))
+ assert.throws(()=>parse({...d,schemaVersion:'9'}))
+ assert.throws(()=>parse({...d,rulesetChecksum:'a'.repeat(64)}))
+ assert.throws(()=>parseReport('['.repeat(60)+']'.repeat(60),at))
+ assert.throws(()=>parseReport('{}',at))
+ assert.throws(()=>inspectBytes(5*1024*1024+1,false))
+ assert.throws(()=>parse({...d,observations:[d.observations[0],...d.observations]}))
+ assert.equal(parse({...d,rulesetVersion:'1.0'},true).rulesetVersion,'1.0')
+ assert.throws(()=>parse({...d,rulesetVersion:'1.0'}))
+ assert.deepEqual(parse(secondDemo()),secondDemo())
+})
+test('QR-18 QR-26 official local CycloneDX schema, references and evidence loss',()=>{
+ const b=cbom(demo())
+ const r=parse(b)
+ assert.deepEqual(coverage(r),{total:2,remaining:2,reviewed:0,excluded:0})
+ assert.ok(r.observations.every(o=>o.source==='component'))
+ assert.throws(()=>parse({...b,components:[{}]}))
+ assert.throws(()=>parse({...b,dependencies:[{ref:'ghost',dependsOn:[]}]}))
+ assert.throws(()=>parse({...b,specVersion:'1.5'}))
+ assert.throws(()=>parse({...b,components:Array(513).fill(b.components[1])}))
+ assert.ok(!JSON.stringify(parse({...b,components:b.components.map(x=>({...x,name:'Secret-Example'}))})).includes('Secret-Example'))
+})
