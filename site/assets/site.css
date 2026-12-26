@@ -404,6 +404,10 @@ dialog.pdf-preview{width:min(94%,820px)}
 @media(max-width:940px){.test-tabs svg{display:none}.test-tabs{justify-content:space-between}}
 @media(max-width:500px){.test-tabs .tab,.test-tabs a{font-size:.81rem}.test-tabs{gap:5px}}
 @media(max-width:360px){.test-tabs .tab,.test-tabs a{font-size:.74rem;letter-spacing:-.3px}.test-tabs{gap:3px}}
+#browser.test-tabs{justify-content:space-between;gap:8px}
+@media(min-width:941px) and (max-width:1180px){#browser.test-tabs svg{display:none}}
+@media(max-width:410px){#browser.test-tabs{gap:4px}#browser.test-tabs a,#browser.test-tabs .tab{font-size:.77rem;letter-spacing:-.3px}}
+@media(max-width:345px){#browser.test-tabs{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;column-gap:18px;row-gap:0}#browser.test-tabs a,#browser.test-tabs .tab{font-size:.85rem}}
 .study-mini,.study-hero{display:grid;grid-template-columns:154px 1fr auto;align-items:center;gap:40px}
 .study-mini{padding-block:58px;border-bottom:1px solid var(--line)}
 .study-mini h2,.study-hero h2,.study-major h2{margin-bottom:10px}
@@ -491,3 +495,67 @@ dialog.pdf-preview{width:min(94%,820px)}
  .stat-series progress{height:10px;margin-top:8px}
  .study-takeaway .actions{display:grid;justify-items:start}
 }
+
+.dkim-grid{display:grid;grid-template-columns:minmax(0,1.81fr) minmax(0,1fr);gap:clamp(34px,5.3vw,82px);align-items:start}
+.dkim-grid h2,.dkim-refs h2{font-size:clamp(1.35rem,1.8vw,1.65rem);margin-bottom:14px}
+.dkim-form .test-tabs{margin-top:-10px;margin-bottom:24px;gap:25px}
+.dkim-form .field+.field{margin-top:20px}
+.dkim-form .hint{font-size:.91rem;line-height:1.55;color:var(--sub);margin-top:8px}
+.dkim-form .actions,.dkim-results .actions{margin-top:24px}
+.dkim-form textarea,.dkim-query code{font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap;word-break:break-all}
+.dkim-form textarea{min-height:96px}
+.dkim-form input,.dkim-form textarea{width:100%;margin-top:3px}
+.dkim-form input[type=checkbox]{width:18px;height:18px;flex-shrink:0}
+.dkim-form .field code{margin-left:4px;padding:2px 6px;color:var(--teal);background:var(--tint);border-radius:4px}
+.dkim-query,.dkim-example{padding:15px 18px;background:var(--tint);border-radius:10px;margin-top:22px}
+.dkim-query small{display:block;color:var(--sub);font-weight:550;margin-bottom:5px}
+.dkim-query code{color:var(--teal);display:block}
+.dkim-example{display:grid;grid-template-columns:1fr auto;gap:7px 12px;font-size:.88rem}
+.dkim-example code{color:var(--teal)}
+.dkim-example span{color:var(--sub)}
+.dkim-help{padding-block:10px}
+.dkim-help p,.dkim-refs p,.dkim-results p,.dkim-results dd{font-size:1rem}
+.dkim-help h3{margin-top:30px;font-size:1.16rem}
+.dkim-help p+p{margin-top:12px}
+.dkim-refs{margin-top:54px;padding-top:32px;border-top:1px solid var(--line)}
+.dkim-refs h2{font-size:1.3rem}
+.dkim-refs p{max-width:none;display:flex;flex-wrap:wrap;gap:10px 24px}
+.dkim-refs small{display:block;color:var(--sub);margin-top:14px}
+.dkim-grid{row-gap:0}
+#dkim-result{grid-column:1/-1;min-width:0}
+.dkim-results{margin-top:30px}
+#dkim-query{font-size:.82rem;line-height:1.85;word-break:normal;overflow-wrap:anywhere}
+.dkim-results dl{font-variant-numeric:tabular-nums}
+.dkim-results .over{margin-bottom:14px}
+.dkim-results .dkim-name{color:var(--teal);font-weight:650;font-size:1.1rem}
+.dkim-results dl{margin:24px 0;border-bottom:1px solid var(--line)}
+.dkim-results dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.32fr);align-items:start;gap:24px;padding:19px 0;border-top:1px solid var(--line)}
+.dkim-results dt{font-size:.97rem}
+.dkim-results time{display:block;font-size:.83rem;font-weight:450;color:var(--sub);margin-top:6px}
+.dkim-results dd{color:var(--copy);font-size:.94rem}
+.dkim-results dd strong{display:flex;align-items:center;color:var(--ink);gap:7px;margin-bottom:4px;font-size:1rem}
+.dkim-results dd svg{color:var(--teal)}
+.dkim-results p{max-width:83ch}
+.dkim-results .feedback{max-width:none}
+@media(min-width:941px){.dkim-results dd{display:grid;grid-template-columns: minmax(160px,.65fr) minmax(0,1.35fr);gap:18px}}
+@media(max-width:940px){.dkim-grid .dkim-help{margin-top:26px}.dkim-grid #dkim-result{grid-row:2}}
+@media(max-width:580px){#dkim-selector{min-height:145px}#dkim-query{line-height:1.68}}
+.dkim-results .feedback{margin-bottom:20px;font-size:.95rem}
+@media(max-width:940px){
+ .dkim-grid{grid-template-columns:1fr;max-width:760px}
+ .dkim-example{max-width:430px}
+}
+@media(max-width:580px){
+ .dkim-form.panel,.dkim-results.panel{padding:20px}
+ .dkim-form .test-tabs{gap:12px;justify-content:space-between}
+ .dkim-form .test-tabs .tab{font-size:.87rem}
+ .dkim-grid .btn{min-height:44px;font-size:.92rem;padding:11px 15px}
+ .dkim-form .actions{gap:9px}
+ .dkim-form .actions .plain{padding-left:0}
+ .dkim-form textarea{font-size:1rem}
+ .dkim-form .dkim-query{padding:12px}
+ .dkim-results dl>div{grid-template-columns:1fr;gap:9px}
+ .dkim-refs{margin:32px 0 0}
+ .dkim-form input[type=checkbox]{margin-top:2px}
+}
+@media print{.dkim-form,.dkim-help{display:none}.dkim-grid{display:block}.dkim-results dl>div{break-inside:avoid}}

@@ -23,7 +23,7 @@ export function studies(lang:Lang){
  const {t,link,cta}=ui(lang)
  const millions=(x:number)=>format(lang,x)+' '+t('miljoner','million')
  const category=(label:string,value:number)=>`<div class="stat-line"><strong>${label}</strong>${[value,100-value].map((n,i)=>`<div class="stat-series" data-share="${i}" ${i?'hidden':''}><progress max="100" value="${n.toFixed(1)}" aria-label="${label} · ${i?t('Utan stöd','Without support'):t('Med stöd','With support')}" aria-valuetext="${pct(lang,n)}"></progress><b>${pct(lang,n)}</b></div>`).join('')}</div>`
- const group=(n:number,title:string,detail:string)=>`<article class="panel number-panel"><small>${format(lang,n,0)} ${t('av','of')} ${p.companies} ${t('företag','companies')}</small><strong>${pct(lang,100*n/p.companies,0)}</strong><h3>${title}</h3><p>${detail}</p></article>`
+ const group=(n:number,title:string,detail:string,action='')=>`<article class="panel number-panel"><small>${format(lang,n,0)} ${t('av','of')} ${p.companies} ${t('företag','companies')}</small><strong>${pct(lang,100*n/p.companies,0)}</strong><h3>${title}</h3><p>${detail}</p>${action}</article>`
  return `<section class="study-hero panel">
  ${circle(lang)}
  <div><span class="over">HTTPS · ${when(lang,h.completedBy)}</span>
@@ -51,7 +51,7 @@ export function studies(lang:Lang){
  <div class="grid trio">
  ${group(p.rsaCertificate,t('RSA i certifikat','RSA certificates'),t('Minst en webbplats visade ett certifikat med en publik RSA-nyckel.','At least one site presented a certificate with an RSA public key.'))}
  ${group(p.missingExchange,t('Lucka i nyckelutbytet','Gaps in key exchange'),t('Minst en webbplats saknade stöd för postkvantnyckelutbyte.','At least one site lacked post-quantum key exchange support.'))}
- ${group(p.publishedDKIM,t('E-postsignering','Email signing'),t('Företaget hade publicerat en RSA-nyckel för DKIM i DNS. Det visar inte om den används för att signera e-post.','The company published an RSA key for DKIM in DNS. This does not confirm whether it signs email with that key.'))}
+ ${group(p.publishedDKIM,t('E-postsignering','Email signing'),t('Företaget hade publicerat en RSA-nyckel för DKIM i DNS. Det visar inte om den används för att signera e-post.','The company published an RSA key for DKIM in DNS. This does not confirm whether it signs email with that key.'),link('dkim',t('Kontrollera DKIM','Check DKIM')+icon('ArrowRight',17),'textlink'))}
  </div>${citations(lang,'pluto')}
  <div class="study-takeaway"><h3>${t('Vad betyder det för din domän?','What does this mean for your domain?')}</h3>
  <p>${t('Samma tjänst kan ha ett klassiskt certifikat och ändå erbjuda ett hybridnyckelutbyte. Företagen kan ingå i flera kategorier. Procentsatserna går varken att summera eller att jämföra direkt med Hostingers domänmätning.','A service can use a traditional certificate and offer hybrid key agreement. A company can appear in more than one category. These shares cannot be added or compared directly with Hostinger’s domain survey.')}</p>

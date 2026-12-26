@@ -1,3 +1,4 @@
+import type {MailEvidence} from '../dkim'
 import {PDFDocument,PDFPage,PDFFont,rgb,type RGB} from 'pdf-lib'
 import fontkit from '@pdf-lib/fontkit'
 import {coverage,compare,toolVersion,rulesVersion,type Report,type Assessment} from '../../core/model'
@@ -6,7 +7,7 @@ import {control,statusLabel,finding,fields} from '../report'
 import {type Lang,local,base} from '../shared'
 
 export type Source={
- lang:Lang;report?:Report;previous?:Report;table:string[][];day:string;name?:string
+ lang:Lang;report?:Report;previous?:Report;table:string[][];day:string;name?:string;mail?:MailEvidence & {context?:string}
 }
 export type Fonts=[Uint8Array,Uint8Array]
 const width=595,height=842,left=42,right=553,span=right-left
@@ -24,13 +25,13 @@ export async function fetchFonts():Promise<Fonts>{
 }
 
 export async function pdfReport(input:Source,fonts:Fonts){
- const {lang,report:r,previous,table,name,day}=input,t=local(lang)
+ const {lang,report:r,previous,table,name,day,mail}=input,t=local(lang)
  const doc=await PDFDocument.create()
  doc.registerFontkit(fontkit)
  const [normal,bold]=await Promise.all(fonts.map(f=>doc.embedFont(f,{subset:true})))
- const headline=r?.scope==='demo'?t('Tjänst A','Service A'):r?.scope==='tls'?name||t('TLS-rapport','TLS report'):r?.scope==='file'?t('Certifikatanalys','Certificate analysis'):r?t('Inventering','Inventory'):t('Handlingsplan','Action plan')
+ const headline=mail?mail.host||t('DKIM-rapport','DKIM report'):r?.scope==='demo'?t('Tjänst A','Service A'):r?.scope==='tls'?name||t('TLS-rapport','TLS report'):r?.scope==='file'?t('Certifikatanalys','Certificate analysis'):r?t('Inventering','Inventory'):t('Handlingsplan','Action plan')
  const title=previous?t('Jämförelse','Comparison'):headline
- const date=r?instant(r.measuredAt):day
+ const date=mail?instant(mail.rows[0].at):r?instant(r.measuredAt):day
  doc.setTitle('QReady · '+title)
  doc.setAuthor('Johan Caripson')
  doc.setCreator('QReady '+toolVersion)
@@ -80,9 +81,9 @@ export async function pdfReport(input:Source,fonts:Fonts){
    }
    for(const [x,pos] of [[420,105],[504,67],[563,85]])page.drawCircle({x,y:height-pos,size:2.5,color:mint})
    brand(26,true)
-   const coverType=previous?t('JÄMFÖRELSE','COMPARISON'):r?.scope==='demo'?t('FIKTIVT EXEMPEL','FICTIONAL EXAMPLE'):r?.scope==='tls'?t('TEKNISK TLS-RAPPORT','TECHNICAL TLS REPORT'):r?t('TEKNISK RAPPORT','TECHNICAL REPORT'):t('SJÄLVSKATTNING','SELF-ASSESSMENT')
+   const coverType=mail?'DKIM    /    '+mail.mode.toUpperCase():previous?t('JÄMFÖRELSE','COMPARISON'):r?.scope==='demo'?t('FIKTIVT EXEMPEL','FICTIONAL EXAMPLE'):r?.scope==='tls'?t('TEKNISK TLS-RAPPORT','TECHNICAL TLS REPORT'):r?t('TEKNISK RAPPORT','TECHNICAL REPORT'):t('SJÄLVSKATTNING','SELF-ASSESSMENT')
    text(coverType,left,65,9,bold,mint)
-   const shown=length(title,bold,27)<=345?title:t('TLS-rapport','TLS report')
+   const shown=length(title,bold,27)<=345?title:mail?t('DKIM-rapport','DKIM report'):t('TLS-rapport','TLS report')
    text(shown,left,79,27,bold,white)
    text(date+'    /    v'+(r?.toolVersion??toolVersion),left,126,9,normal,white)
    y=183
@@ -234,6 +235,35 @@ export async function pdfReport(input:Source,fonts:Fonts){
   y=paragraph('SHA-256    '+r.rulesetChecksum,left,y,span,8.5)+6
   y=paragraph(t('Källor och metod','Sources and method')+'    caripson.github.io/QReady/'+lang+'/'+(lang==='sv'?'metod':'method')+'/',left,y,span,9,bold,teal)+14
  }
+ if(mail){
+  note(mail.headline,mail.scope)
+  section(mail.live?t('Resultat per väljare','Results by selector'):t('Offentlig TXT-post','Public TXT record'))
+  for(const entry of mail.rows){
+   const k=lines(entry.name,199,9,bold)
+   const description=lines(entry.detail,span-230,9.5)
+   const h=Math.max(k.length*13+32,description.length*14+34)
+   ensure(h)
+   rule(y)
+   paragraph(entry.name,left+3,y+8,199,9,bold,ink)
+   text(instant(entry.at),left+3,y+11+k.length*13,8,normal,muted)
+   text(entry.title,left+220,y+7,10.5,bold,entry.found?teal:muted)
+   paragraph(entry.detail,left+220,y+23,span-230,9.5)
+   y+=h
+  }
+  rule(y);y+=16
+  if(mail.rotation)note(t('Nyckelbyte i Amazon SES','Amazon SES key rotation'),mail.rotation)
+  const copy=(s:string)=>{ensure(15*lines(s,span,10).length+9);y=paragraph(s,left,y,span,10,normal,ink)+8}
+  if(mail.context){
+   ensure(60);text(t('Uppgifter från domänägaren','Information supplied by the domain owner'),left,y,11,bold,teal);y+=18
+   copy(mail.context)
+  }
+  copy(mail.note)
+  copy(mail.limit)
+  ensure(40)
+  rule(y+4)
+  text(t('Metod och källor','Method and sources')+'    /    RFC 6376, 8301, 8463, 8601'+(mail.rotation?'    /    AWS Messaging Blog · SES DKIM':''),left,y+13,8.5,bold,muted)
+  text('caripson.github.io/QReady/'+lang+'/'+(lang==='sv'?'tester':'checks')+'/dkim/',left,y+27,9,bold,teal)
+ }else{
  if(r&&y>250)add()
  if(!r)note(t('Baserat på dina svar','Based on your answers'),t('Den här planen bygger på en självskattning. Prioritera en tjänst och följ upp med en teknisk mätning.','This plan is based on a self-assessment. Prioritise a service and follow up with a technical measurement.'))
  section(t('Handlingsplan','Action plan'))
@@ -260,6 +290,7 @@ export async function pdfReport(input:Source,fonts:Fonts){
  }
  ensure(34)
  paragraph(t('Planeringsunderlag. Ingen certifiering.','For planning purposes. No certification.')+'    /    '+t('Regler','Rules')+' '+(r?.rulesetVersion??rulesVersion),left,y,span,9)
+ }
  const pages=doc.getPages()
  for(const [i,p] of pages.entries()){
   page=p

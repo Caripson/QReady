@@ -55,7 +55,7 @@ def check_local():
         else:
             raise RuntimeError("local preview not reachable")
         assert b'domain-input' in page and b'browser-view' in page
-        for path in ["en/", "assets/pdf-400.woff", "assets/pdf.worker.min.mjs", "assets/main.js", "assets/site.css", "sv/statistik/"]:
+        for path in ["en/", "assets/pdf-400.woff", "assets/pdf.worker.min.mjs", "assets/main.js", "assets/site.css", "sv/statistik/", "sv/tester/dkim/", "en/checks/dkim/"]:
             assert client.open(origin + "/QReady/" + path, timeout=5).status == 200
         print("embedded viewer and fonts OK")
     finally:

@@ -1,3 +1,4 @@
+import {cancelDkim,dkimAction,updateDkim} from './dkim'
 import {cancelBrowser,inspectBrowser} from './browser'
 import {signOut} from './auth'
 import {cancelHandoff,handoff,receiveHost} from './handoff'
@@ -15,7 +16,7 @@ let state=empty(),dirty=false,showingPair=false
 const jobs=new Map<number,{reader:Worker,timeout:number}>()
 const interactive=!!mount()
 function stop(slot?:number){
- if(slot===undefined){cancelCheck();cancelHandoff();cancelBrowser()}
+ if(slot===undefined){cancelCheck();cancelHandoff();cancelBrowser();cancelDkim()}
  for(const [key,job] of jobs)if(slot===undefined||key===slot){
  job.reader.terminate();clearTimeout(job.timeout);jobs.delete(key)
  }
@@ -176,6 +177,10 @@ document.addEventListener('click',async ev=>{
   catch{el.textContent=t('Markera texten','Select the text')}return
  }
  if(!interactive)return
+ if(id==='dkim'&&act.startsWith('dkim-')){
+  dkimAction(act,state,refresh)
+  return
+ }
  if(act==='reset'||act==='cancel'){confirmLeave(()=>{reset();if(act==='cancel')location.assign(url(lang,'checks'))});return}
  if(act==='browser-view'||act==='domain-view'){
  stop()
@@ -220,6 +225,7 @@ document.addEventListener('click',async ev=>{
 })
 document.addEventListener('input',ev=>{
  const el=ev.target as HTMLInputElement
+ if(id==='dkim'&&el.id.startsWith('dkim-')){updateDkim(el,state.dkim);return}
  if(el.id==='domain-input'){
  cancelHandoff()
  const challenge=state.challenge

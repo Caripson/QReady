@@ -1,8 +1,13 @@
+import {inspectDkim} from '../../core/dkim'
 import {parseReport} from '../../core/files'
 import {parseCertificate} from '../../core/cert'
 import {inspectBytes} from '../../core/limits'
 import sample from '../../fixtures/example.pem'
-self.onmessage=async({data}:{data:{file?:File,id:string}})=>{
+self.onmessage=async({data}:{data:{file?:File,id:string,records?:string[][],pasted?:boolean}})=>{
+ if(data.id==='dkim'&&data.records){
+  self.postMessage(await Promise.all(data.records.map(r=>inspectDkim(r,data.pasted))))
+  return
+ }
  const cert=data.id==='t1'
  try{
  const at=new Date().toISOString()

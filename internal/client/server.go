@@ -150,6 +150,7 @@ func serve(l language, port int) int {
 	addr := fmt.Sprintf("127.0.0.1:%d", port)
 	handler := api(addr, measure)
 	browser := browserAPI(addr)
+	dkim := dkimAPI(addr, net.DefaultResolver.LookupTXT)
 	static := http.StripPrefix("/QReady/", http.FileServerFS(site))
 	router := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -159,6 +160,10 @@ func serve(l language, port int) int {
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 		if r.Host != addr {
 			w.WriteHeader(403)
+			return
+		}
+		if r.URL.Path == "/QReady/api/dkim" {
+			dkim.ServeHTTP(w, r)
 			return
 		}
 		if r.URL.Path == "/QReady/api/browser" {

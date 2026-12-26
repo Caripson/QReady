@@ -18,6 +18,7 @@ export function meta(lang:Lang,id:Page){
  desc=t('Verifiera verktyget, kör exemplet och läs en lokal rapport på ','Verify the tool, run the demo and read a local report on ')+n[id]+'.'
  }else{
  const data:Partial<Record<Page,string>>={
+ dkim:t('Se om din domän publicerar en RSA- eller Ed25519-nyckel för e-postsignering. Kontrollera DNS eller granska ett offentligt TXT-värde på din enhet.','See whether your domain publishes an RSA or Ed25519 key for email signing. Check DNS or inspect a public TXT value on your device.'),
  statistics:t('Hur vanligt är postkvantnyckelutbyte på webben? Två studier från december 2026 jämför stöd för TLS, certifikat och e-postsignering.','How common is post-quantum key exchange on the web? Two December 2026 studies cover TLS support, certificates and email signing.'),
  home:t('Testa TLS och granska era certifikat, nyckelutbyten och postkvantstöd. Få en handlingsplan.','Inspect TLS, certificates, key agreement and post-quantum support. Get an action plan.'),
  start:t('Välj ett exempel eller en roll. Du behöver varken konto eller egna filer.','Choose an example or a role. No account or files required.'),
@@ -43,7 +44,7 @@ export function meta(lang:Lang,id:Page){
 }
 export const brand=(lang:Lang)=>`<a class="brand" href="${url(lang,'home')}">${brandMark}QReady</a>`
 function parent(id:Page):Page{
- if(isCheck(id)||id==='report')return 'checks'
+ if(isCheck(id)||id==='report'||id==='dkim')return 'checks'
  if(guidePages.some(p=>p===id))return 'guides'
  if(systems.some(p=>p===id))return 'tools'
  if(id==='qday')return 'start'
@@ -65,7 +66,7 @@ function footer(lang:Lang){
  const {t,n,link}=ui(lang)
  const group=(title:string,pages:Page[])=>`<div><b>${title}</b>${pages.map(p=>link(p)).join('')}</div>`
  return `<footer><div class="wrap"><div class="footer"> <div>${brand(lang)}<p>${stamp(t)}</p><small>${t('Förhandsversion','Preview')} · v${toolVersion}</small></div>
- ${group(t('Utforska','Explore'),['qday','checks','report','tools','guides'])}
+ ${group(t('Utforska','Explore'),['qday','checks','dkim','report','tools','guides'])}
  ${group(t('Underlag','Reference'),['statistics','method','sources','changes','privacy','licence'])}
  <div><b>QReady</b>${link('about')}${link('help')}${link('contribute')}${link('contribute',t('Kontakt','Contact'))}<a href="${github}">GitHub ${icon('ArrowUpRight',15)}</a></div>
  </div></div></footer>`

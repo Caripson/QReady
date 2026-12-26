@@ -28,7 +28,7 @@ export function domainIntro(lang:Lang,s:State){
  <div class="test-tabs" id="browser">
  ${button('domain-view',icon('Globe',17)+t('Domän','Domain'),'tab',`aria-pressed="${!s.browserView}"`)}
  ${button('browser-view',icon('Monitor',17)+t('Webbläsare','Browser'),'tab js',`aria-pressed="${s.browserView}"`)}
- ${link('t1',icon('FileCheck2',17)+t('Certifikat','Certificate'))}${link('t2',icon('FolderOpen',17)+t('Rapport','Report'))}</div>
+ ${link('dkim',icon('KeyRound',17)+'DKIM')}${link('t1',icon('FileCheck2',17)+t('Certifikat','Certificate'))}${link('t2',icon('FolderOpen',17)+t('Rapport','Report'))}</div>
  ${s.browserView?browserPanel(lang,s):`
  <div class="domain-entry"><input id="domain-input" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="253" aria-label="${t('Domännamn','Domain name')}" aria-describedby="scan-notice" placeholder="${t('exempel.se','example.com')}" value="${e(s.host)}" ${s.reading?'disabled':''}>
  ${button('scan',(login?t('Logga in med GitHub','Sign in with GitHub'):s.challenge?t('Verifiera och testa','Verify and test'):remote||local?t('Testa domän','Test domain'):t('Fortsätt','Continue'))+icon('ArrowRight',18),'btn primary js',s.reading?'disabled':'')}</div>

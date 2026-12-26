@@ -4,7 +4,7 @@ test('QR-08 QR-32 keyboard, contrast and semantics',async({page,browserName})=>{
  test.skip(browserName!=='chromium','Full Chromium accessibility tree')
  test.setTimeout(150000)
  const issues:string[]=[]
- const pages=['sv/','en/','en/q-day/','sv/rapport/','en/checks/quick-check/','sv/tester/leverantor/','en/checks/certificate/','sv/hjalp/','en/guides/map/','sv/verktyg/linux/','']
+ const pages=['sv/','en/','en/q-day/','sv/rapport/','en/checks/quick-check/','sv/tester/leverantor/','en/checks/certificate/','sv/hjalp/','en/guides/map/','sv/verktyg/linux/','en/statistics/','sv/statistik/','en/checks/dkim/','sv/tester/dkim/','']
  for(const [i,path] of pages.entries()){
  await page.setViewportSize({width:i%2?390:1440,height:940})
  await page.emulateMedia({colorScheme:i%2?'dark':'light'})
