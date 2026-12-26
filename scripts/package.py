@@ -51,7 +51,7 @@ def bundle(os_name, arch, directory):
 if __name__ == "__main__":
     if not (ROOT / "dist/QReady/index.html").exists():
         raise SystemExit("Run npm run check before packaging.")
-    if json.loads((ROOT / "site/service.json").read_text())["endpoint"]:
+    if json.loads((ROOT / "site/service.json").read_text())["endpoint"] or ".cloudfront.net" in (ROOT / "dist/QReady/index.html").read_text():
         raise SystemExit("Build local packages with the online pilot disabled.")
     OUT.mkdir(exist_ok=True)
     hashes = []

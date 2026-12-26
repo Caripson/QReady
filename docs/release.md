@@ -21,7 +21,7 @@ Download the exact `clients` artifact. Verify every file and the source revision
 
 Record the current `revision.txt` before changing Pages. If delivery fails, run Publish Pages from main with `source` set to the last known good full main SHA. The workflow checks its successful main build, rebuilds with its locked dependencies and publishes the isolated project path. Verify the served revision and smoke-test both languages. If a rollback commit predates this workflow, revert the breaking change on a new branch, run Quality and publish the reviewed revert. Never rewrite public history or a version tag.
 
-For a compromised package remove its download links, withdraw affected artifacts, publish an advisory when appropriate and release a different version. Keep the web exercises available. The separate AWS adapter has no deployment step in these workflows. Keep `site/service.json` disabled during a rollback.
+For a compromised package remove its download links, withdraw affected artifacts, publish an advisory when appropriate and release a different version. Keep the web exercises available. The separate AWS adapter has no deployment step in these workflows. To withdraw online checks, stop the dedicated Lambda and CloudFront distribution, then publish an earlier site without a configured pilot or clear the endpoint and client ID in `site/pages-service.json` and publish the reviewed change. Local builds keep `site/service.json` disabled.
 
 ## Ownership and maintenance
 

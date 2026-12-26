@@ -31,6 +31,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Test the Pages configuration without calling AWS
+        run: cp site/pages-service.json site/service.json
       - run: npm run check
       - run: go vet ./... && go test -race ./...
       - name: Check optional adapter without deploying

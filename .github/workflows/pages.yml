@@ -46,6 +46,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Select public login settings when present in the selected revision
+        run: |
+          if test -f site/pages-service.json; then
+            cp site/pages-service.json site/service.json
+          fi
       - run: npm run check
       - name: Identify the published source
         run: git rev-parse HEAD > dist/QReady/revision.txt

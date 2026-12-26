@@ -12,7 +12,7 @@ This repository is a preview. Record the revision, operating system, architectur
 | QR-22–26 | Local client, metadata allowlist, one authorised handshake, browser offer, explicit DKIM selector lookup and offline outputs |
 | QR-27–30 | Native archive smoke matrix, checksum, provenance, CLI reports read by browser parser, comparison and cleanup |
 | QR-31–32 | Data minimisation, negative inputs, third-party notices, keyboard navigation, axe and browser tests |
-| QR-37–39 | Disabled pilot only. Offline identity, quota, DNS proof, address restrictions and concurrency checks. No production cost validation. |
+| QR-37–39 | Controlled OAuth return, signed paths, quota, DNS proof, address restrictions, pause, recovery and concurrency tests. Real billing data can lag. |
 
 ## Independent checks required before 1.0
 
@@ -20,7 +20,7 @@ This repository is a preview. Record the revision, operating system, architectur
 - Ask three technical users to verify, run and remove a client on their own test machines. Include a physical Windows 11 machine with PowerShell 7. Check blocked execution without lowering protections.
 - Manually check VoiceOver, NVDA, current Safari and Edge, keyboard, 200% zoom, reduced motion, colour-independent meaning and print output. Automated checks alone cannot close this review.
 - Confirm GitHub delivery and rollback. Close blocking issues and repeat failed tasks before a 1.0 decision. Record aggregate results without personal details.
-- A public hosted test would require its own operating decision, cost controls, data retention and shutdown drill. It is not part of the preview rollout.
+- For the hosted pilot, repeat a real GitHub sign-in and DNS proof on a domain you administer. Confirm the result and count, remove the TXT record and review the [separate operating limits](../aws/README.md). Never exercise the public endpoint for load tests.
 
 ## Pilot på svenska
 

@@ -10,7 +10,11 @@ import {escapeHTML as e} from '../core/export'
 import {demo,secondDemo} from '../core/model'
 import {cbom} from '../core/files'
 import {gzipSync} from 'node:zlib'
-if(service.region!=='us-east-1'||!!service.endpoint!==!!service.clientId||service.endpoint&&!/^https:\/\/[a-z0-9-]+[.]cloudfront[.]net$/.test(service.endpoint))throw Error('Invalid pilot configuration')
+if (Object.keys(service).sort().join(',') !== 'clientId,endpoint,region' ||
+    service.region !== 'us-east-1' || typeof service.clientId !== 'string' || typeof service.endpoint !== 'string' ||
+    !!service.endpoint !== !!service.clientId ||
+    (service.endpoint && (!/^https:\/\/d[a-z0-9]{6,32}[.]cloudfront[.]net$/.test(service.endpoint) ||
+      !/^[A-Za-z0-9]{20}$/.test(service.clientId)))) throw Error('Invalid public service settings')
 const out='dist'+base
 const dir=out+'assets'
 rmSync('dist',{recursive:true,force:true})

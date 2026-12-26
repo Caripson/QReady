@@ -1,5 +1,10 @@
 # Changelog · Ändringslogg
 
+## Pages · 2026-12-26
+
+- Optional hosted domain checks use GitHub sign-in, a temporary TXT record and a limit of five measurements per account in seven rolling days. The local client still works offline for file analysis and without sign-in for authorised network checks.
+- För domäntest på webben kan du logga in med GitHub och bekräfta domänen med en tillfällig TXT-post. Varje konto får starta fem tester under sju rullande dygn. Den lokala klienten fungerar som tidigare utan inloggning.
+
 ## 0.1.0 · Preview · Förhandsversion
 
 - Bilingual Pages site, four practical exercises, public certificate analysis, inventory, TLS and comparison. Swedish and English reports include a 30/60/90-day plan.
