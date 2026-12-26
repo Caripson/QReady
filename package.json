@@ -1,0 +1,40 @@
+{
+  "name": "qready",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Johan Caripson",
+  "type": "module",
+  "engines": {
+    "node": ">=22.17"
+  },
+  "scripts": {
+    "build": "node scripts/schemas.mjs && tsx scripts/build.ts",
+    "start": "node scripts/serve.mjs",
+    "dev": "npm run build && npm start",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/schemas.mjs && tsx --test tests/*.test.ts && go test ./...",
+    "check": "npm run build && npm run typecheck && npm test && node scripts/audit.mjs",
+    "e2e": "playwright test",
+    "package": "python3 scripts/package.py"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.2.6",
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1",
+    "asn1js": "3.1.0",
+    "pkijs": "3.4.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "lucide": "0.552.0",
+    "parse5": "8.1.1",
+    "prettier": "3.10.3",
+    "sharp": "0.35.6",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

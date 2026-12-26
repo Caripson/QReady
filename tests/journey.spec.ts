@@ -1,0 +1,32 @@
+import {test,expect} from '@playwright/test'
+
+test('QR-02, QR-07 take the check in two languages, leave with a supplier question',async({page})=>{
+ await page.goto('sv/')
+ await page.getByRole('link',{name:'Gör snabbtestet',exact:true}).first().click()
+ const choose=async(name:string)=>page.getByRole('button',{name,exact:true}).click()
+ await choose('Ja')
+ await choose('Nästa')
+ await choose('Ja')
+ await choose('10 år eller mer')
+ await choose('Nästa')
+ for (let i=0;i<2;i++){await choose('Ja');await choose('Nästa')}
+ await choose('Vet inte')
+ await page.getByRole('link',{name:'English',exact:true}).first().click()
+ await expect(page.getByRole('button',{name:'I don’t know',exact:true})).toHaveAttribute('aria-pressed','true')
+ await choose('Next')
+ await choose('No')
+ await choose('See my plan')
+ await expect(page.getByRole('heading',{name:'Ask your supplier',exact:true}).first()).toBeVisible()
+ await expect(page.locator('main')).toContainText('Which versions')
+ await expect(page.url()).not.toContain('?')
+ await page.getByRole('link',{name:'Svenska',exact:true}).first().click()
+ await expect(page.locator('main')).toContainText('Vilka versioner')
+})
+test('QR-02 explain both gaps and offer a plan',async({page})=>{
+ await page.goto('sv/')
+ await page.getByRole('link',{name:'Se ett exempel',exact:true}).first().click()
+ await expect(page.locator('main')).toContainText('2 av 4')
+ await expect(page.locator('main')).toContainText('Arkiv')
+ await expect(page.locator('main')).toContainText('Äldre integration')
+ await expect(page.getByRole('button',{name:'Spara plan',exact:true})).toBeVisible()
+})
