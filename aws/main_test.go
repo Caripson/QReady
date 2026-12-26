@@ -3,9 +3,11 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"github.com/Caripson/QReady/internal/pilot"
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
@@ -38,6 +40,20 @@ func TestClosedAndConditional(t *testing.T) {
 	e.RequestContext.HTTP.Method = "POST"
 	if invoke(ctx, e).StatusCode != 503 {
 		t.Fatal("not closed")
+	}
+	// Test the runtime adapter too. A single non-error return value is
+	// invalid even if the inner HTTP function works in isolation.
+	raw, err := json.Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := lambda.NewHandler(handle).Invoke(ctx, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var actual events.LambdaFunctionURLResponse
+	if json.Unmarshal(response, &actual) != nil || actual.StatusCode != 503 || actual.Body != `{"issue":"paused"}` {
+		t.Fatal("unexpected Lambda runtime response")
 	}
 	e.RawPath = "/check"
 	if invoke(ctx, e).StatusCode != 403 {

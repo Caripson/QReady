@@ -155,4 +155,7 @@ func invoke(ctx context.Context, e events.LambdaFunctionURLRequest) events.Lambd
 	}
 	return events.LambdaFunctionURLResponse{StatusCode: w.Code, Headers: headers, Body: w.Body.String()}
 }
-func main() { lambda.Start(invoke) }
+func handle(ctx context.Context, e events.LambdaFunctionURLRequest) (events.LambdaFunctionURLResponse, error) {
+	return invoke(ctx, e), nil
+}
+func main() { lambda.Start(handle) }
