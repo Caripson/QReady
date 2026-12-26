@@ -45,3 +45,16 @@ test('QR-18 QR-26 official local CycloneDX schema, references and evidence loss'
  assert.throws(()=>parse({...b,components:Array(513).fill(b.components[1])}))
  assert.ok(!JSON.stringify(parse({...b,components:b.components.map(x=>({...x,name:'Secret-Example'}))})).includes('Secret-Example'))
 })
+test('QR-18 QR-31 reject contradictory or relabelled evidence',()=>{
+ const d=demo()
+ const tls={...d,scope:'tls' as const,observations:d.observations.filter(o=>o.control.startsWith('tls-')),assessments:d.assessments.filter(o=>o.control.startsWith('tls-'))}
+ assert.deepEqual(parse(tls),tls)
+ for(const client of [{...tls.client,validation:'invalid'},{...tls.client,protocol:'TLS 1.2'},{...tls.client,signature:'ML-DSA'},{...tls.client,error:'hostname'},{...tls.client,notAfter:'2025-01-01T00:00:00Z'},{...tls.client,chain:[{...tls.client.chain![0],wildcards:10}]},{...tls.client,handshake:{...tls.client.handshake,cipher:'TLS_SECRET_DATA'}}]){
+  assert.throws(()=>parse({...tls,client}))
+ }
+ assert.throws(()=>parse({...tls,scope:'inventory'}))
+ assert.throws(()=>parse({...tls,scope:'demo'}))
+ assert.throws(()=>parse({...d,client:{...d.client,group:false}}))
+ assert.throws(()=>parse({...d,client:{...d.client,chain:[{...d.client.chain![0],signature:'private.marker'}]}}))
+ assert.deepEqual(parse(parseCertificate(pem,at)),parseCertificate(pem,at))
+})

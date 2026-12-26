@@ -1,3 +1,4 @@
+import {diagnostics} from '../diagnostics'
 import {type Lang,type Page,button,ui,icon} from '../shared'
 import {type State,activeTasks,activeReport,worksheetRows} from '../checks'
 import {supplierText,fields,planRows,planHTML,reportList,reportHeader,clientDetails,comparison} from '../report'
@@ -16,13 +17,14 @@ export function templateText(lang:Lang,state:State){
 }
 function redacted(r:Report){
  // A shared copy cannot carry through arbitrary identifiers or free text.
+ if(r.scope==='demo')return structuredClone(r)
  const assets=new Map<string,string>()
  const controls=new Map<string,string>()
  const allowed=['archive','legacy','tls-group','tls-signature','session-cipher','session-hash','cert-key','cert-signature']
  const values=['ML-DSA','SLH-DSA','RSA','ECDSA','Ed25519','Ed448','DSA','EC','ML-KEM','X25519','P-256','P-384','P-521','X25519MLKEM768','SecP256r1MLKEM768','SecP384r1MLKEM1024','AES-128-GCM','AES-256-GCM','AES-256','CHACHA20-POLY1305','SHA-256','SHA-384','SHA-512','OpenSSL','LibreSSL','BoringSSL','Go TLS','OpenSSH','WireGuard','strongSwan']
  const copy=structuredClone(r)
  for(const o of [...copy.observations,...copy.assessments]){
-  if(!assets.has(o.asset))assets.set(o.asset,'A'+(assets.size+1))
+  if(!assets.has(o.asset))assets.set(o.asset,assets.size?'A'+(assets.size+1):'A')
   o.asset=assets.get(o.asset)!
   if(!allowed.includes(o.control)){
    if(!controls.has(o.control))controls.set(o.control,'check-'+(controls.size+1))
@@ -70,7 +72,7 @@ export function preview(lang:Lang,id:Page,state:State,mode:string){
    if(report)hint.textContent=t('Teknisk rapport för återimport. Spara hela planen som HTML eller CSV.','Technical report for reimport. Save the full plan as HTML or CSV.')
   }else if(current==='CBOM'&&report){
    mime='application/json'
-   hint.textContent=t('Enbart kända algoritmer. observationer, status och luckor ingår inte.','Known algorithms only. Observations, status and gaps are omitted.')
+   hint.textContent=t('Enbart kända algoritmer. Observationer, status och luckor ingår inte.','Known algorithms only. Observations, status and gaps are omitted.')
    try{
     const {cbom}=await import('../../core/files')
     if(seq!==run)return
@@ -81,7 +83,7 @@ export function preview(lang:Lang,id:Page,state:State,mode:string){
   }else{
    mime='text/html'
    const explanation=t('Underlag för planering. Ingen certifiering.','For planning purposes. No certification is provided.')
-   const details=(r:Report)=>reportHeader(lang,r)+clientDetails(lang,r)+reportList(lang,r,false,true)+`<small>${e(r.assessedAt)} · ${e(r.rulesetVersion)} · SHA-256 ${e(r.rulesetChecksum)} · QReady ${e(r.toolVersion)}</small>`
+   const details=(r:Report)=>reportHeader(lang,r)+diagnostics(lang,r,true)+clientDetails(lang,r)+reportList(lang,r,false,true)+`<small>${e(r.assessedAt)} · ${e(r.rulesetVersion)} · SHA-256 ${e(r.rulesetChecksum)} · QReady ${e(r.toolVersion)}</small>`
    const body=`<p>${explanation}</p>${previous&&report?comparison(lang,previous,report)+details(previous):''}${report?details(report):`<p>${t('Självskattning · Inga tekniska observationer','Self-assessment · No technical observations')} · QReady ${toolVersion} · ${rulesVersion}</p>`}${planHTML(lang,tasks,edits,state.day,true)}`
    file=offline(n[id],lang,body)
   }

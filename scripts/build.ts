@@ -1,3 +1,4 @@
+import service from '../site/service.json'
 import {build} from 'esbuild'
 import {readFileSync,writeFileSync,mkdirSync,cpSync,rmSync,existsSync,statSync} from 'node:fs'
 import {dirname} from 'node:path'
@@ -25,7 +26,7 @@ cpSync('node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-norma
 write(dir+'/qready.svg',brandMark)
 await build({entryPoints:['site/assets/main.ts','site/assets/site.css'],bundle:true,external:['*.woff2'],format:'esm',splitting:true,chunkNames:'module-[hash]',outdir:dir,target:'es2022',minify:true,legalComments:'none'})
 await build({entryPoints:['site/assets/worker.ts'],bundle:true,outdir:dir,format:'iife',target:'es2022',minify:true,legalComments:'none',loader:{'.pem':'text'}})
-const head=(title:string,description:string,links:string)=>`<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>${e(title)}</title><meta name="description" content="${e(description)}">${links}<link rel="icon" type="image/svg+xml" href="${base}assets/qready.svg"><link rel="preload" href="${base}assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${base}assets/site.css"><script type="module" src="${base}assets/main.js"></script>`
+const head=(title:string,description:string,links:string)=>`<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; worker-src 'self'; connect-src 'self' ${service.endpoint?new URL(service.endpoint).origin:''}; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>${e(title)}</title><meta name="description" content="${e(description)}">${links}<link rel="icon" type="image/svg+xml" href="${base}assets/qready.svg"><link rel="preload" href="${base}assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${base}assets/site.css"><script type="module" src="${base}assets/main.js"></script>`
 const alt=(sv:string,en:string,def:string)=>[['sv',sv],['en',en],['x-default',def]].map(([l,p])=>`<link rel="alternate" hreflang="${l}" href="${host}${p}">`).join('')
 const addresses=[host+base]
 for(const id of pages)for(const lang of ['sv','en'] as const){

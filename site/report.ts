@@ -1,3 +1,4 @@
+import {diagnostics} from './diagnostics'
 import {type Assessment,type Report,type Task,type Source,type Reason,coverage,rulesVersion,technicalPlan,compare} from '../core/model'
 import {escapeHTML as e} from '../core/export'
 import {type Lang,type Icon,ui,icon,button,fold,type T,source,refs} from './shared'
@@ -88,7 +89,7 @@ export function supplier(lang:Lang,edits:Edits){
 }
 export function reportHeader(lang:Lang,r:Report){
  const {t}=ui(lang)
- if(r.scope==='demo')return `<span class="over">${t('Fiktivt exempel · Tjänst A','Fictional example · Service A')}</span><h2>${t('Ett avtal, tio års skydd','One contract, ten years of protection')}</h2><p>${t('Vi har en ansvarig och vet hur en webbanslutning såg ut vid testet. Vi saknar fortfarande underlag för arkivet och den äldre integrationen.','We have an owner and observed one connection during the check. We still need evidence for the archive and the legacy integration.')}</p>`
+ if(r.scope==='demo'&&r.observations.some(o=>o.control==='legacy'))return `<span class="over">${t('Fiktivt exempel · Tjänst A','Fictional example · Service A')}</span><h2>${t('Ett avtal, tio års skydd','One contract, ten years of protection')}</h2><p>${t('Vi har en ansvarig och vet hur en webbanslutning såg ut vid testet. Vi saknar fortfarande underlag för arkivet och den äldre integrationen.','We have an owner and observed one connection during the check. We still need evidence for the archive and the legacy integration.')}</p>`
  return `<h2>${t('Sammanfattning','Summary')}</h2><p>${r.scope==='file'?t('Här visas certifikatets publika uppgifter. Tillit, återkallelse och förhandlat nyckelutbyte har inte kontrollerats.','Only public certificate details are shown. Trust, revocation and negotiated key agreement have not been checked.'):r.scope==='tls'?t('Observationer från en anslutning i den valda rapporten. Inget nytt nätprov har utförts i webbläsaren.','Observations from a single connection in the selected report. No new network check was made in the browser.'):t('Listade komponenter visar vad inventeringen innehåller. Faktisk användning kräver separat underlag.','Listed components describe the inventory. Actual use requires separate evidence.')}</p>`
 }
 export function clientDetails(lang:Lang,r:Report){
@@ -109,7 +110,7 @@ export function clientDetails(lang:Lang,r:Report){
 export function reportView(lang:Lang,r:Report){
  const {t,link}=ui(lang)
  const first=(lang==='sv'?sv:en)[technicalPlan(r)[0]]
- return `<div class="split report-grid"><div class="panel">${reportHeader(lang,r)}${reportList(lang,r)}<p class="muted">${t('Öppna en kontroll för källa, osäkerhet och nästa steg.','Expand a check for its source, limits and next step.')}</p>
+ return `${diagnostics(lang,r)}<div class="split report-grid"><div class="panel">${reportHeader(lang,r)}${reportList(lang,r)}<p class="muted">${t('Öppna en kontroll för källa, osäkerhet och nästa steg.','Expand a check for its source, limits and next step.')}</p>
  ${fold(t('Tekniskt underlag','Technical evidence'),clientDetails(lang,r)+rows([[t('Bedömd','Assessed'),e(r.assessedAt)],[t('Regler','Rules'),e(r.rulesetVersion)],[t('Kontrollsumma','Checksum'),e(r.rulesetChecksum)],['QReady',e(r.toolVersion)],[t('Omfattning','Scope'),e(r.scope)],[t('Undantag','Exclusions'),e(r.excluded.join(', '))||'—']])+link('method'),r.scope!=='demo')}</div>
  <aside class="notice"><div class="eyeline">${icon('ClipboardCheck')}${t('Första uppgiften','First task')}</div><h3>${first[0]}</h3><p>${first[3]}</p><a class="textlink" href="#plan">${t('Till planen','Go to plan')}${icon('ArrowDown',17)}</a></aside></div>`
 }

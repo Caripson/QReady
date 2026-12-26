@@ -1,0 +1,13 @@
+{
+ "group":true,"protocol":"TLS 1.3","validation":"valid","key":"EC","signature":"ECDSA",
+ "notBefore":"2026-11-15T00:00:00Z","notAfter":"2027-02-13T00:00:00Z",
+ "handshake":{
+  "cipher":"TLS_AES_256_GCM_SHA384","alpn":"h2","family":"IPv4","presented":2,"ocspStapled":true,"tlsScts":0,
+  "helloRetry":false,"resumed":false,"dnsMs":8,"tcpMs":19,"tlsMs":35
+ },
+ "chain":[
+  {"key":"EC","parameter":"P-256","signature":"ECDSA-SHA256","notBefore":"2026-11-15T00:00:00Z","notAfter":"2027-02-13T00:00:00Z","isCA":false,"version":3,"dnsNames":2,"wildcards":0,"ipNames":0,"usage":["digitalSignature","serverAuth"],"ocsp":true,"crl":true,"embeddedScts":true},
+  {"key":"EC","parameter":"P-384","signature":"SHA384-RSA","notBefore":"2025-01-01T00:00:00Z","notAfter":"2030-01-01T00:00:00Z","isCA":true,"version":3,"dnsNames":0,"wildcards":0,"ipNames":0,"usage":["certSign","crlSign"],"ocsp":true,"crl":true,"embeddedScts":false},
+  {"key":"RSA","parameter":"4096","signature":"SHA384-RSA","notBefore":"2020-01-01T00:00:00Z","notAfter":"2040-01-01T00:00:00Z","isCA":true,"version":3,"dnsNames":0,"wildcards":0,"ipNames":0,"usage":["certSign","crlSign"],"ocsp":false,"crl":false,"embeddedScts":false}
+ ]
+}

@@ -11,3 +11,6 @@ var Demo []byte
 
 //go:embed package.json
 var Package []byte
+
+//go:embed fixtures/session.json
+var Session []byte

@@ -1,3 +1,4 @@
+import {inspect} from './inspect'
 import * as asn1js from 'asn1js'
 import {Certificate} from 'pkijs'
 import {makeReport} from './model'
@@ -35,6 +36,6 @@ export function parseCertificate(bytes:Uint8Array,at:string){
  const notBefore=cert.notBefore.value.toISOString(),notAfter=cert.notAfter.value.toISOString()
  if(notBefore>notAfter)throw Error('cert')
  const common={asset:'A',source:'certificate' as const,observedAt:at}
- return makeReport([{...common,control:'cert-key',use:'key',value:key},{...common,control:'cert-signature',use:'signature',value:signature}],at,'file',{group:false,key,signature,notBefore,notAfter},['trust','connection'])
+ return makeReport([{...common,control:'cert-key',use:'key',value:key},{...common,control:'cert-signature',use:'signature',value:signature}],at,'file',{group:false,key,signature,notBefore,notAfter,chain:[inspect(cert,key,signature,notBefore,notAfter)]},['trust','connection'])
  }catch{throw Error('cert')}
 }

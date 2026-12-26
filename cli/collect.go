@@ -37,7 +37,7 @@ func certInfo(c *x509.Certificate) client {
 	case x509.DSAWithSHA1, x509.DSAWithSHA256:
 		signature = "DSA"
 	}
-	return client{Key: key, Signature: signature, NotBefore: c.NotBefore.UTC().Format("2006-01-02T15:04:05.000Z"), NotAfter: c.NotAfter.UTC().Format("2006-01-02T15:04:05.000Z")}
+	return client{Chain: []certDetails{describeCert(c)}, Key: key, Signature: signature, NotBefore: c.NotBefore.UTC().Format("2006-01-02T15:04:05.000Z"), NotAfter: c.NotAfter.UTC().Format("2006-01-02T15:04:05.000Z")}
 }
 func publicCertificate(data []byte, at string) (report, error) {
 	trimmed := bytes.TrimSpace(data)
@@ -152,27 +152,46 @@ func validHost(host string) bool {
 
 // One ordinary handshake, default certificate verification and no HTTP request.
 func connect(ctx context.Context, address string, cfg *tls.Config) report {
-	d := tls.Dialer{Config: cfg, NetDialer: &net.Dialer{Timeout: 7 * time.Second, FallbackDelay: -1}}
-	conn, err := d.DialContext(ctx, "tcp", address)
+	start := time.Now()
+	d := net.Dialer{Timeout: 7 * time.Second, FallbackDelay: -1}
+	raw, err := d.DialContext(ctx, "tcp", address)
+	dialed := time.Now()
+	var conn *tls.Conn
+	if err == nil {
+		defer raw.Close()
+		conn = tls.Client(raw, cfg)
+		err = conn.HandshakeContext(ctx)
+	}
+	ready := time.Now()
 	at := now()
 	if err != nil {
 		reason, validation := "failed", "unknown"
+		detail := "connect"
 		var verify *tls.CertificateVerificationError
 		var netErr net.Error
 		if errors.As(err, &verify) {
 			reason = "invalid"
 			validation = "invalid"
+			detail = "invalid"
+			var name x509.HostnameError
+			var invalid x509.CertificateInvalidError
+			var trust x509.UnknownAuthorityError
+			if errors.As(err, &name) {
+				detail = "hostname"
+			} else if errors.As(err, &trust) {
+				detail = "authority"
+			} else if errors.As(err, &invalid) && invalid.Reason == x509.Expired {
+				detail = "validity"
+			}
 		} else if errors.Is(err, context.DeadlineExceeded) || errors.As(err, &netErr) && netErr.Timeout() {
 			reason = "timeout"
+			detail = "timeout"
 		}
-		return build([]observation{{"A", "tls-group", "unknown", "agreement", "", at, reason}, {"A", "tls-signature", "unknown", "signature", "", at, reason}}, at, "tls", client{Group: true, Validation: validation})
+		return build([]observation{{"A", "tls-group", "unknown", "agreement", "", at, reason}, {"A", "tls-signature", "unknown", "signature", "", at, reason}}, at, "tls", client{Group: true, Validation: validation, Error: detail})
 	}
 	defer conn.Close()
-	s := conn.(*tls.Conn).ConnectionState()
-	c := certInfo(s.PeerCertificates[0])
-	c.Group = true
-	c.Validation = "valid"
-	c.Protocol = tls.VersionName(s.Version)
+	s := conn.ConnectionState()
+	c := sessionInfo(s, conn.RemoteAddr(), dialed.Sub(start), ready.Sub(dialed))
 	group := s.CurveID.String()
 	switch s.CurveID {
 	case tls.CurveP256:

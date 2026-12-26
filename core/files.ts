@@ -1,3 +1,4 @@
+import {checkConsistency} from './consistency'
 import validBom from '../.generated/inventory.cjs'
 import validReport from '../.generated/report.cjs'
 import {type Report,type Observation,type Use,identity,assess,makeReport,ruleHash,rulesVersion} from './model'
@@ -67,7 +68,7 @@ export function parseReport(text:string,at:string,comparison=false):Report{
  if(!same&&item.status==='unknown'&&original.status==='verified')throw Error('format')
  if(item.source==='session'&&item.use==='agreement'&&item.status!=='unknown'&&(!r.client.group||r.client.validation!=='valid'))throw Error('format')
  }
- if(r.scope==='demo'&&!comparison&&r.observations.length!==4)throw Error('format')
+ checkConsistency(r)
  if(same)r.assessments=items
  return r
 }

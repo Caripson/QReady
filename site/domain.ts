@@ -1,0 +1,57 @@
+import config from './service.json'
+import {type Lang,ui,icon,button,base,url,type T} from './shared'
+import {artwork} from './home'
+import {escapeHTML as e} from '../core/export'
+import type {State} from './checks'
+
+export function isLocal(){
+ return typeof location!=='undefined'&&location.hostname==='127.0.0.1'
+}
+export function normalizeHost(value:string){
+ const raw=value.trim().toLowerCase()
+ if(raw.length>253||!raw.includes('.')||!raw.split('.').every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)))return ''
+ if(!/[a-z]/.test(raw.split('.').at(-1)!)||/\.(?:localhost|local|lan|home|localdomain|internal|onion|example|arpa|invalid|test|alt|private|corp)$/.test(raw))return ''
+ return raw
+}
+export function domainIntro(lang:Lang,s:State){
+ const {t,link}=ui(lang)
+ const local=isLocal()
+ const remote=!local&&!!config.endpoint
+ const flow=remote?t('AWS · USA','AWS · USA'):local?t('Lokal klient','Local client'):t('Lokal klient krävs','Local client required')
+ const tip=remote?t('Domännamnet skickas till norra Virginia. Verifiera med DNS före en TLS-anslutning på port 443.','The domain goes to Northern Virginia. Verify via DNS before one TLS connection on port 443.'):local?t('Klienten gör ett DNS-uppslag och en TLS-anslutning på port 443.','The client makes one DNS lookup and a TLS connection on port 443.'):t('Domänen skickas inte till GitHub.','The domain is never sent to GitHub.')
+ return `<section class="hero"><div class="wrap split hero-in">
+ <div class="hero-copy"><div class="over">${t('Kvantberedskap · TLS','Quantum readiness · TLS')}</div>
+ <h1>${t('Hur kvantredo är <em>din domän?</em>','Is your domain <em>quantum ready?</em>')}</h1>
+ <p class="lead">${t('Kontrollera TLS, nyckelutbyte och certifikatkedja. Se vad som används i dag och vad ni behöver byta.','Check TLS, key agreement and the certificate chain. See what’s in use today and what needs to change.')}</p>
+ <div class="test-tabs"><span aria-current="true">${icon('Globe',17)}${t('Domän','Domain')}</span>${link('t1',icon('FileCheck2',17)+t('Certifikat','Certificate'))}${link('t2',icon('FolderOpen',17)+t('Öppna rapport','Open report'))}</div>
+ <div class="domain-entry"><input id="domain-input" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="253" aria-label="${t('Domännamn','Domain name')}" aria-describedby="scan-notice" placeholder="${t('exempel.se','example.com')}" value="${e(s.host)}" ${s.reading?'disabled':''}>
+ ${button('scan',(s.challenge?t('Verifiera och testa','Verify and test'):remote||local?t('Testa domän','Test domain'):t('Fortsätt','Continue'))+icon('ArrowRight',18),'btn primary js',s.reading?'disabled':'')}</div>
+ <div id="scan-notice">${remote||local?`<label class="redact consent"><input type="checkbox" id="consent" ${s.authorized?'checked':''} ${s.reading?'disabled':''}>${t('Jag äger domänen eller har tillstånd att testa den.','I own this domain or have permission to test it.')}</label>`:''}
+ <div class="scan-facts">${icon('LockKeyhole',15)}<strong>${flow}</strong> · ${tip}</div></div>
+ <div class="no-script warning">${t('Öppna exempelrapporten eller aktivera JavaScript för att testa.','Read the sample report or enable JavaScript to run a check.')}</div>
+ <div id="scan-result" aria-live="polite">${s.challenge?`<div class="feedback"><b>${t('Bekräfta kontroll över domänen','Confirm control of this domain')}</b><p>${t('Lägg till följande TXT-post i DNS. Välj sedan Verifiera och testa. Ta bort posten när du är klar.','Add the following DNS TXT record. Then select Verify and test. Remove the record when done.')}</p><p><code>_qready.${e(s.host)}</code></p><div class="code"><code>${e(s.challenge)}</code>${button('copy-code',t('Kopiera','Copy'),'btn secondary small')}</div><small>${t('Giltig till','Valid until')} ${new Date(s.expires*1000).toISOString().slice(11,16)} UTC</small> ${button('new-challenge',t('Börja om','Start over'),'btn plain small')}</div>`:''}${error(lang,s)}${s.reading?`<div class="scan-progress" role="status"><progress></progress>${t('Kontrollerar anslutningen…','Checking the connection…')} ${button('cancel-scan',t('Avbryt','Cancel'),'btn small plain')}</div>`:''}</div>
+ <div class="quick-paths">${link('report',icon('FileText',18)+t('Se ett exempel','See an example'),'textlink')}${link('p1',t('Gör snabbtestet','Take the quick check')+icon('ArrowRight',16),'textlink')}</div>
+ </div>${artwork()}</div></section>`
+}
+function error(lang:Lang,s:State){
+ const {t,link}=ui(lang)
+ const hints:Record<string,string>={
+ proof:t('DNS-posten har ännu inte kunnat bekräftas. Kontrollera namn och värde.','The DNS record could not be verified yet. Check the name and value.'),
+ expired:t('Bekräftelsetiden löpte ut. Starta ett nytt test.','Verification expired. Start a new check.'),
+ paused:t('Dagens gräns är nådd. Använd klienten för att köra lokalt.','Daily quota reached. Use the local client instead.'),
+ blocked:t('Ange ett publikt domännamn utan https, port eller sökväg. IP-adresser och interna namn stöds inte.','Enter a public hostname without a scheme, port or path. IP addresses and internal names are not supported.'),
+ permission:t('Bekräfta att du har tillstånd innan du startar kontrollen.','Confirm that you have permission to run this check.'),
+ dns:t('Vi fick inget användbart DNS-svar. Kontrollera stavningen och att domänen är publik.','No usable DNS answer. Check spelling and public DNS records.'),
+ busy:t('Vänta tio sekunder före nästa kontroll.','Wait ten seconds before the next check.'),
+ failed:t('Inget mätresultat. Kontrollera att klienten är igång och prova igen.','No measurement returned. Check that the client is running and try again.'),
+ version:t('Klienten och sidan behöver använda samma regelversion.','The client and site must use the same rule version.'),
+ limit:t('Mätningen tog för lång tid. Kontrollera anslutningen och prova igen.','The measurement timed out. Check connectivity and try again.')
+ }
+ if(!s.issue)return ''
+ if(s.issue==='sent')return `<p class="feedback" role="status">${t('Domänen har fyllts i på din dator. Bekräfta tillstånd där för att starta mätningen.','The domain has been filled in on your computer. Confirm permission there to start the check.')}</p>`
+ if(['local','offline','popup'].includes(s.issue))return `<div class="feedback handoff">
+ <strong>${s.issue==='offline'?t('Ingen kontakt med klienten','Client did not respond'):s.issue==='popup'?t('Webbläsaren blockerade ett nytt fönster','Your browser blocked a new window'):t('Fortsätt på din dator','Continue on your computer')}</strong>
+ <p>${t('Starta QReady i läget serve. Knappen fyller i namnet i din lokala klient på port 4173. Bekräfta där att du har tillstånd innan testet börjar.','Start QReady in serve mode. The button fills in the name in your local client on port 4173. Confirm permission there before the check begins.')}</p>
+ <div class="actions">${button('handoff',t('Öppna lokal klient','Open local client')+icon('ArrowRight',17),'btn primary js')}${link('tools',t('Hämta klienten','Get the client'))}</div></div>`
+ return `<p class="warning" role="alert">${hints[s.issue]??hints.failed}</p>`
+}

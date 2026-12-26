@@ -17,7 +17,7 @@ export function meta(lang:Lang,id:Page){
  desc=t('Verifiera verktyget, kör exemplet och läs en lokal rapport på ','Verify the tool, run the demo and read a local report on ')+n[id]+'.'
  }else{
  const data:Partial<Record<Page,string>>={
- home:t('Se hur redo ni är för kvantdatorer. Svara på sex frågor och få en plan för er verksamhet.','Check your quantum readiness. Answer six questions and get a plan for your organisation.'),
+ home:t('Testa TLS och granska era certifikat, nyckelutbyten och postkvantstöd. Få en handlingsplan.','Inspect TLS, certificates, key agreement and post-quantum support. Get an action plan.'),
  start:t('Välj ett exempel eller en roll. Du behöver varken konto eller egna filer.','Choose an example or a role. No account or files required.'),
  qday:qdayText(lang),checks:t('Börja med en övning eller granska ett tekniskt underlag i webbläsaren.','Start with an exercise or inspect technical evidence in your browser.'),
  tools:t('Kör en avgränsad kontroll på din dator. Öppna rapporten offline och jämför med nästa mätning.','Run a scoped check on your computer. Read the report offline and compare the next measurement.'),
@@ -33,7 +33,7 @@ export function meta(lang:Lang,id:Page){
  method:t('Så skiljer QReady på egen bedömning, konfiguration och observerad användning.','How QReady separates self-assessments, configuration and observed use.')
  }
  desc=data[id]!
- if(id==='home')title=t('Hur redo är ni för kvantdatorer?','How ready are you for quantum computers?')
+ if(id==='home')title=t('Hur kvantredo är din domän?','Is your domain quantum ready?')
  }
  const seoTitle=(id==='qday'?title+t(' Så förbereder ni er',' How to prepare'):title)+' | QReady'
  return {title,desc,seoTitle}
@@ -69,7 +69,7 @@ function footer(lang:Lang){
 }
 function inside(lang:Lang,id:Page){
  const {t,link,n}=ui(lang)
- if(id==='home')return home(lang)
+ if(id==='home')return '<div id="exercise">'+renderExercise(lang,id,empty())+'</div><div id="beyond">'+home(lang)+'</div>'
  const {title,desc}=meta(lang,id)
  const p=parent(id)
  const crumb=`<div class="crumb">${link('home',t('Hem','Home'))} ${icon('ChevronRight',15)} ${p==='home'?n[id]:link(p)+icon('ChevronRight',15)+n[id]}</div>`
@@ -91,5 +91,5 @@ export function shell(lang:Lang,id:Page){
  return `<div id="shell">${header(lang,id)}<main id="main" tabindex="-1">${inside(lang,id)}</main>${footer(lang)}</div>`
 }
 export function portal(missing=false){
- return `<div class="wrap portal">${brand('sv')}<main class="split"><div><div class="over">${missing?'404':'Quantum readiness'}</div><h1>${missing?'Sidan saknas':'Hur redo är ni för <em>kvantdatorer?</em>'}</h1><p class="lead" lang="en">${missing?'Page not found. Choose your language to go home.':'How ready are you for quantum computers?'}</p><div class="actions"><a class="btn primary" href="${url('sv','home')}">Svenska ${icon('ArrowRight')}</a><a class="btn secondary" href="${url('en','home')}" lang="en">English ${icon('ArrowRight')}</a></div></div>${artwork()}</main><small>${stamp(ui('sv').t)}</small></div>`
+ return `<div class="wrap portal">${brand('sv')}<main class="split"><div><div class="over">${missing?'404':'Quantum readiness'}</div><h1>${missing?'Sidan saknas':'Hur redo är ni för <em>kvantdatorer?</em>'}</h1><p class="lead" lang="en">${missing?'Page not found. Choose your language to go home.':'Is your domain quantum ready?'}</p><div class="actions"><a class="btn primary" href="${url('sv','home')}">Svenska ${icon('ArrowRight')}</a><a class="btn secondary" href="${url('en','home')}" lang="en">English ${icon('ArrowRight')}</a></div></div>${artwork()}</main><small>${stamp(ui('sv').t)}</small></div>`
 }

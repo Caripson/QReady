@@ -26,13 +26,16 @@ type assessment struct {
 	Status    string `json:"status"`
 }
 type client struct {
-	Group      bool   `json:"group"`
-	Protocol   string `json:"protocol,omitempty"`
-	Validation string `json:"validation,omitempty"`
-	Key        string `json:"key,omitempty"`
-	Signature  string `json:"signature,omitempty"`
-	NotBefore  string `json:"notBefore,omitempty"`
-	NotAfter   string `json:"notAfter,omitempty"`
+	Handshake  *handshake    `json:"handshake,omitempty"`
+	Chain      []certDetails `json:"chain,omitempty"`
+	Error      string        `json:"error,omitempty"`
+	Group      bool          `json:"group"`
+	Protocol   string        `json:"protocol,omitempty"`
+	Validation string        `json:"validation,omitempty"`
+	Key        string        `json:"key,omitempty"`
+	Signature  string        `json:"signature,omitempty"`
+	NotBefore  string        `json:"notBefore,omitempty"`
+	NotAfter   string        `json:"notAfter,omitempty"`
 }
 type report struct {
 	SchemaVersion   string        `json:"schemaVersion"`
@@ -116,5 +119,9 @@ func demo() report {
 	if json.Unmarshal(q.Demo, &obs) != nil || len(obs) != 4 {
 		panic("embedded example")
 	}
-	return build(obs, obs[0].ObservedAt, "demo", client{Group: true, Protocol: "TLS 1.3", Validation: "valid", Key: "EC", Signature: "ECDSA"})
+	var c client
+	if json.Unmarshal(q.Session, &c) != nil {
+		panic("embedded session")
+	}
+	return build(obs, obs[0].ObservedAt, "demo", c)
 }

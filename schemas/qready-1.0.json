@@ -12,7 +12,7 @@
     },
     "rulesetVersion": {
       "type": "string",
-      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9.-]{0,40}$"
+      "pattern": "^[0-9]+([.][0-9]+){1,3}$"
     },
     "rulesetChecksum": {
       "type": "string",
@@ -57,12 +57,29 @@
           ]
         },
         "key": {
-          "type": "string",
-          "pattern": "^[a-zA-Z0-9._+ /-]{0,64}$"
+          "enum": [
+            "RSA",
+            "EC",
+            "Ed25519",
+            "Ed448",
+            "DSA",
+            "ML-DSA",
+            "SLH-DSA",
+            "unknown",
+            "0"
+          ]
         },
         "signature": {
-          "type": "string",
-          "pattern": "^[a-zA-Z0-9._+ /-]{0,64}$"
+          "enum": [
+            "unknown",
+            "RSA",
+            "ECDSA",
+            "Ed25519",
+            "Ed448",
+            "DSA",
+            "ML-DSA",
+            "SLH-DSA"
+          ]
         },
         "notBefore": {
           "type": "string",
@@ -73,6 +90,226 @@
           "type": "string",
           "format": "date-time",
           "pattern": "Z$"
+        },
+        "chain": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 15,
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "enum": [
+                  "RSA",
+                  "EC",
+                  "Ed25519",
+                  "Ed448",
+                  "DSA",
+                  "ML-DSA",
+                  "SLH-DSA",
+                  "unknown",
+                  "0"
+                ]
+              },
+              "parameter": {
+                "type": "string",
+                "pattern": "^([0-9]{1,6}|P-[0-9]{3})?$"
+              },
+              "signature": {
+                "enum": [
+                  "unknown",
+                  "RSA",
+                  "ECDSA",
+                  "Ed25519",
+                  "Ed448",
+                  "DSA",
+                  "ML-DSA",
+                  "SLH-DSA",
+                  "RSA-PSS",
+                  "MD5-RSA",
+                  "SHA1-RSA",
+                  "SHA256-RSA",
+                  "SHA384-RSA",
+                  "SHA512-RSA",
+                  "SHA256-RSAPSS",
+                  "SHA384-RSAPSS",
+                  "SHA512-RSAPSS",
+                  "ECDSA-SHA1",
+                  "ECDSA-SHA256",
+                  "ECDSA-SHA384",
+                  "ECDSA-SHA512",
+                  "DSA-SHA1",
+                  "DSA-SHA256"
+                ]
+              },
+              "notBefore": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "notAfter": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "isCA": {
+                "type": "boolean"
+              },
+              "version": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ]
+              },
+              "dnsNames": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 200000
+              },
+              "wildcards": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 200000
+              },
+              "ipNames": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 200000
+              },
+              "usage": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "enum": [
+                    "digitalSignature",
+                    "contentCommitment",
+                    "keyEncipherment",
+                    "dataEncipherment",
+                    "keyAgreement",
+                    "certSign",
+                    "crlSign",
+                    "encipherOnly",
+                    "decipherOnly",
+                    "serverAuth",
+                    "clientAuth",
+                    "codeSigning",
+                    "ocspSigning",
+                    "anyUsage"
+                  ]
+                }
+              },
+              "ocsp": {
+                "type": "boolean"
+              },
+              "crl": {
+                "type": "boolean"
+              },
+              "embeddedScts": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "key",
+              "parameter",
+              "signature",
+              "notBefore",
+              "notAfter",
+              "isCA",
+              "version",
+              "dnsNames",
+              "wildcards",
+              "ipNames",
+              "usage",
+              "ocsp",
+              "crl",
+              "embeddedScts"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "handshake": {
+          "type": "object",
+          "properties": {
+            "cipher": {
+              "type": "string",
+              "pattern": "^TLS_(ECDHE_(ECDSA|RSA)_)?(AES_(128|256)_GCM_SHA(256|384)|CHACHA20_POLY1305_SHA256|AES_(128|256)_CBC_SHA(256)?)$"
+            },
+            "alpn": {
+              "enum": [
+                "h2",
+                "http/1.1",
+                ""
+              ]
+            },
+            "family": {
+              "enum": [
+                "IPv4",
+                "IPv6"
+              ]
+            },
+            "presented": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000
+            },
+            "ocspStapled": {
+              "type": "boolean"
+            },
+            "tlsScts": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200000
+            },
+            "helloRetry": {
+              "type": "boolean"
+            },
+            "resumed": {
+              "type": "boolean"
+            },
+            "dnsMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200000
+            },
+            "tcpMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200000
+            },
+            "tlsMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200000
+            }
+          },
+          "required": [
+            "cipher",
+            "alpn",
+            "family",
+            "presented",
+            "ocspStapled",
+            "tlsScts",
+            "helloRetry",
+            "resumed",
+            "dnsMs",
+            "tcpMs",
+            "tlsMs"
+          ],
+          "additionalProperties": false
+        },
+        "error": {
+          "enum": [
+            "timeout",
+            "connect",
+            "invalid",
+            "hostname",
+            "authority",
+            "validity",
+            "dns",
+            "blocked",
+            "busy"
+          ]
         }
       },
       "required": [
@@ -226,7 +463,7 @@
           },
           "rule": {
             "type": "string",
-            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9.-]{0,40}$"
+            "pattern": "^[A-Z]{2,8}-[0-9]{2,4}$"
           },
           "status": {
             "enum": [

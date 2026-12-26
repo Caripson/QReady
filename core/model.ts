@@ -1,3 +1,5 @@
+import exampleClient from '../fixtures/session.json'
+import type {ChainItem,Handshake} from './details'
 import rules from '../rules/assessment.json'
 import example from '../fixtures/demo.json'
 import {checksum} from '../.generated/checksum'
@@ -20,6 +22,7 @@ export interface Assessment extends Observation {
 }
 export type Scope='demo'|'tls'|'file'|'inventory'|'cbom'
 export interface Client {
+ chain?:ChainItem[];handshake?:Handshake;error?:string;
  group:boolean; protocol?:string; validation?:'valid'|'invalid'|'unknown'; 
  key?:string; signature?:string; notBefore?:string; notAfter?:string
 }
@@ -51,14 +54,14 @@ export function makeReport(observations:Observation[],at:string,scope:Scope,clie
   observations:[...observations].sort(order),assessments:assess(observations,at)}
 }
 export function demo(){
- return makeReport(example as Observation[],example[0].observedAt,'demo',{group:true,protocol:'TLS 1.3',validation:'valid',key:'EC',signature:'ECDSA'})
+ return makeReport(example as Observation[],example[0].observedAt,'demo',structuredClone(exampleClient) as Client)
 }
 export function secondDemo(){
  const a=demo()
  const time='2026-12-24T10:00:00Z'
  return makeReport([...a.observations.filter(o=>o.control!=='legacy').map(o=>({...o,observedAt:time,value:o.control==='tls-signature'?'ML-DSA':o.value})),
  {control:'session-hash',source:'session',use:'hash',asset:'A',value:'SHA-384',observedAt:time}],time,'demo',
- {...a.client,signature:'ML-DSA'})
+ {group:true,protocol:'TLS 1.3',validation:'valid',key:'EC',signature:'ML-DSA'})
 }
 export function coverage(r:Report){
  const total=r.assessments.filter(o=>o.status!=='na').length

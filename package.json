@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "node scripts/schemas.mjs && tsx scripts/build.ts",
-    "start": "node scripts/serve.mjs",
+    "start": "go run ./cli serve --lang sv",
     "dev": "npm run build && npm start",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/schemas.mjs && tsx --test tests/*.test.ts && go test ./...",

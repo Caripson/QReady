@@ -1,3 +1,5 @@
+import {cancelHandoff,handoff,receiveHost} from './handoff'
+import {cancelCheck,scan} from './measure'
 import {type Lang,type Page,type Check,base,ui,url,isInteractive,button,icon,checks} from '../shared'
 import {answer,type Answer,type Quick,type Report,demo,secondDemo} from '../../core/model'
 import {empty,renderExercise} from '../checks'
@@ -11,6 +13,7 @@ let state=empty(),dirty=false,showingPair=false
 const jobs=new Map<number,{reader:Worker,timeout:number}>()
 const interactive=!!mount()
 function stop(slot?:number){
+ if(slot===undefined){cancelCheck();cancelHandoff()}
  for(const [key,job] of jobs)if(slot===undefined||key===slot){
  job.reader.terminate();clearTimeout(job.timeout);jobs.delete(key)
  }
@@ -20,6 +23,7 @@ function refresh(focus?:string){
  const container=mount()
  if(!container)return
  const view=renderExercise(lang,id,state)
+ const more=document.getElementById("beyond");if(more)more.hidden=!!state.report
  // Do not replace file inputs while a second native picker may be open.
  if(id==='t4'&&container.querySelector('.files')){
  const next=document.createElement('template')
@@ -29,7 +33,7 @@ function refresh(focus?:string){
  }
  }else container.innerHTML=view
  if(focus){
-  const node=focus==='step'?container.querySelector<HTMLElement>('[data-focus],h2'):container.querySelector<HTMLElement>('[data-action="'+focus+'"]')
+  const node=focus==='step'?container.querySelector<HTMLElement>('[data-focus],h2,h1'):container.querySelector<HTMLElement>('[data-action="'+focus+'"]')
   if(node){if(focus==='step')node.tabIndex=-1;node.focus({preventScroll:true})}
   if(focus==='step')container.scrollIntoView({block:'start'})
  }
@@ -165,6 +169,16 @@ document.addEventListener('click',async ev=>{
  }
  if(!interactive)return
  if(act==='reset'||act==='cancel'){confirmLeave(()=>{reset();if(act==='cancel')location.assign(url(lang,'checks'))});return}
+ if(act==='scan'){
+ const current=state
+ cancelHandoff()
+ await scan(current,refresh)
+ if(current===state)dirty=!!state.report||!!state.challenge
+ return
+ }
+ if(act==='handoff'){handoff(lang,state,refresh);return}
+ if(act==='cancel-scan'){cancelCheck();state.reading=false;refresh('scan');return}
+ if(act==='new-challenge'){state.challenge='';state.issue='';refresh('scan');return}
  if(act==='demo'){load(0);return}
  if(act==='print'||act==='printTemplate'){printPage(act==='printTemplate');return}
  if(act==='export'||act==='txt'||act==='sheet'){preview(lang,id,state,act);return}
@@ -189,6 +203,17 @@ document.addEventListener('click',async ev=>{
 })
 document.addEventListener('input',ev=>{
  const el=ev.target as HTMLInputElement
+ if(el.id==='domain-input'){
+ cancelHandoff()
+ const challenge=state.challenge
+ state.host=el.value;state.issue='';state.challenge='';dirty=false
+ if(challenge){
+ state.authorized=false;refresh()
+ const input=document.querySelector<HTMLInputElement>('#domain-input')!
+ input.focus();input.setSelectionRange(el.selectionStart,el.selectionEnd)
+ }else document.getElementById('scan-result')?.replaceChildren()
+ }
+ if(el.id==='consent')state.authorized=el.checked
  if(el.dataset.edit){
   state.edits[el.dataset.edit]=el.value;dirty=true
   const p=el.parentElement!.querySelector('.print-value')
@@ -207,6 +232,9 @@ document.addEventListener('change',ev=>{
  if(input.dataset.slot&&input.files?.length){const file=input.files[0];input.value='';load(Number(input.dataset.slot),file)}
 })
 document.addEventListener('keydown',ev=>{
+ if(ev.key==='Enter'&&(ev.target as HTMLElement)?.id==='domain-input'){
+ ev.preventDefault();document.querySelector<HTMLButtonElement>('[data-action=scan]')?.click()
+ }
  if(ev.key==='Escape'&&document.querySelector('nav.open')){
   document.querySelector('nav')!.classList.remove('open')
   const b=document.querySelector<HTMLButtonElement>('[data-action=nav]')!;b.setAttribute('aria-expanded','false');b.focus()
@@ -214,6 +242,7 @@ document.addEventListener('keydown',ev=>{
 })
 if(interactive){
  refresh()
+ if(id==='home')receiveHost(lang,state,refresh)
  window.addEventListener('beforeunload',event=>{
   if(dirty){event.preventDefault();event.returnValue=true}
  })

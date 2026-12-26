@@ -47,7 +47,7 @@ export type Check=typeof checks[number]
 export const guidePages=['first','map','ask','action','tls','inventory','repeat'] as const
 export const systems=['macos','windows','linux'] as const
 export const isCheck=(id:Page):id is Check=>checks.some(c=>c===id)
-export const isInteractive=(id:Page)=>isCheck(id)||['report','ask','action','map'].includes(id)
+export const isInteractive=(id:Page)=>isCheck(id)||['home','report','ask','action','map'].includes(id)
 export function card(lang:Lang,id:Page,i:Icon,title:string,desc:string,time:string='',style=''){
  return `<a class="card ${style}" href="${url(lang,id)}"><div class="cardtop"><span class="tile">${icon(i,26)}</span>${icon('ArrowUpRight',22)}</div><h3>${title}</h3><p>${desc}</p>${time?`<span class="time">${icon('Clock3',16)}${time}</span>`:''}</a>`
 }

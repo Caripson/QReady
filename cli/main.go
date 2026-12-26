@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"crypto/tls"
+
 	"flag"
 	"fmt"
 	"io"
@@ -29,6 +29,7 @@ func usage(l language) {
 	fmt.Println(l.t("Kör som vanlig användare. Välj en ny målmapp. Använd aldrig privata nycklar eller rå konfiguration.", "Run as a regular user. Choose a new output directory. Never use private keys or raw configuration."))
 	fmt.Println(`qready help --lang sv|en
 qready doctor --out DIR
+qready serve --lang sv|en [--port 4173]
 qready demo --out DIR [--cbom]
 qready preview --file FILE | --host HOST
 qready inventory --file FILE --out DIR --confirm [--cbom]
@@ -46,6 +47,7 @@ func run(args []string) int {
 	flags.SetOutput(io.Discard)
 	mode := strings.ToLower(args[0])
 	var input, out, host, locale string
+	port := flags.Int("port", 4173, "")
 	var authorized, confirm, withBom bool
 	flags.StringVar(&locale, "lang", "en", "")
 	flags.StringVar(&out, "out", "", "")
@@ -59,6 +61,9 @@ func run(args []string) int {
 		return 2
 	}
 	lang = language(locale)
+	if mode == "serve" {
+		return serve(lang, *port)
+	}
 	invalid := func() int {
 		fmt.Fprintln(os.Stderr, lang.t("Ogiltigt val eller underlag. Läs hjälpen och kontrollera omfattning och tillstånd.", "Invalid choice or input. See help and verify scope and permission."))
 		return 2
@@ -135,7 +140,12 @@ func run(args []string) int {
 		defer stop()
 		wait, cancel := context.WithTimeout(ctx, 8*time.Second)
 		defer cancel()
-		r = connect(wait, host+":443", &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12})
+		var issue string
+		r, issue = measure(wait, host)
+		if issue != "" {
+			fmt.Fprintln(os.Stderr, lang.t("Kontrollen avbröts. Kontrollera domän och DNS.", "Check stopped. Verify domain and DNS."))
+			return 2
+		}
 		if ctx.Err() != nil {
 			return 130
 		}

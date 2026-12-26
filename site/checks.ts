@@ -1,3 +1,4 @@
+import {domainIntro} from './domain'
 import {type T,type Lang,type Page,type Check,type Icon,checks,ui,icon,card,button,fold,url} from './shared'
 import {type Quick,type Task,type Report,type Answer,answer,blank,plan,technicalPlan,demo,coverage} from '../core/model'
 import {type Edits,field,reportView,supplier,planHTML,comparison} from './report'
@@ -26,7 +27,7 @@ export function catalogue(lang:Lang){
  }).join('')}</div>`).join('')}`
 }
 export function empty(){
- return {quick:blank(),step:0,done:false,answers:[] as number[],flags:[] as number[],edits:{} as Edits,day:new Date().toISOString().slice(0,10),report:undefined as Report|undefined,previous:undefined as Report|undefined,issue:'',reading:false,skipped:false,custom:false,info:''}
+ return {host:'',authorized:false,challenge:'',expires:0,quick:blank(),step:0,done:false,answers:[] as number[],flags:[] as number[],edits:{} as Edits,day:new Date().toISOString().slice(0,10),report:undefined as Report|undefined,previous:undefined as Report|undefined,issue:'',reading:false,skipped:false,custom:false,info:''}
 }
 export type State=ReturnType<typeof empty>
 export function activeTasks(id:Page,s:State):Task[]{
@@ -88,6 +89,7 @@ export function planSection(lang:Lang,id:Page,s:State){
 export function renderExercise(lang:Lang,id:Page,s:State){
  const {t,link,cta}=ui(lang)
  const start=controls(lang,id,s)
+ if(id==='home')return s.report?`<div class="wrap inner live"><h1 data-focus tabindex="-1">${e(s.host)}</h1>${start}${reportView(lang,s.report)}${planSection(lang,id,s)}</div>`:domainIntro(lang,s)
  if(id==='p1')return start+p1(lang,s)
  if(id==='report')return start+reportView(lang,demo())+planSection(lang,id,s)+fold(t('Fråga om arkivet och integrationen','Ask about the archive and integration'),supplier(lang,s.edits))+`<div class="actions">${cta('t2',t('Öppna egen rapport','Open your own report'),'secondary')}${cta('t4',undefined,'plain')}</div>`
  if(id==='ask')return start+supplier(lang,s.edits)
