@@ -18,7 +18,7 @@ export function pathways(lang:Lang){
 }
 export const qdayText=(lang:Lang)=>{
  const {t}=ui(lang)
- return t('Q-day är den dag då en kvantdator skulle kunna göra vanliga kryptografiska metoder som RSA osäkra. Ingen vet när det kan ske.','Q-day is the hypothetical point when a quantum computer could put common cryptographic methods such as RSA at risk. The date is unknown.')
+ return t('Q-day är den dag då en kvantdator skulle kunna göra vanliga kryptografiska metoder som RSA osäkra. Ingen vet när det kan ske.','Q-day is the day a quantum computer could make common cryptographic methods such as RSA unsafe. Nobody knows when that might happen.')
 }
 export function timeline(lang:Lang){
  const {t}=ui(lang)
