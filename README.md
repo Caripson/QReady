@@ -6,9 +6,11 @@
 
 QReady helps you identify data that needs long-term protection, review the evidence for one service and agree on a next step. It includes a static bilingual site and an optional local client for macOS, Windows and Linux.
 
-**0.1.0 preview.** A self-assessment or a single observation cannot certify an organisation. You can use the site and local client without an account. Only the optional hosted TLS check uses GitHub sign-in and a short-lived DNS record.
+**0.1.0 preview.** A self-assessment or a single observation cannot certify an organisation. You can use the site and local client without an account. Online domain checks use GitHub sign-in. Only an advanced domain check needs a DNS record.
 
 ## Try it in English
+
+[Test your browser](https://caripson.github.io/QReady/en/#browser) without installing an app or signing in. The test shows the key exchange observed on the connection to QReady through AWS CloudFront. It uses no domain test credits.
 
 1. [Take the quick check](https://caripson.github.io/QReady/en/checks/quick-check/) or follow [the fictional example](https://caripson.github.io/QReady/en/report/). The example assesses two of four controls. Evidence about an archive and a legacy integration is missing.
 2. Use [the checks](https://caripson.github.io/QReady/en/checks/) to inspect one public certificate, a filtered inventory, an earlier report, a CycloneDX 1.6 CBOM or a public DKIM TXT value. You can compare two QReady reports. The browser reads the data in memory.
@@ -16,6 +18,8 @@ QReady helps you identify data that needs long-term protection, review the evide
 4. Save the findings and a plan. Check the preview and hide identifiers before sharing. Print uses the same locally generated PDF pages.
 
 ## Prova på svenska
+
+[Testa din webbläsare](https://caripson.github.io/QReady/sv/#browser) utan installation eller inloggning. Testet visar vilket nyckelutbyte som användes på anslutningen till QReady via AWS CloudFront. Det påverkar inte kvoten för domäntester.
 
 1. Gör [snabbtestet](https://caripson.github.io/QReady/sv/tester/snabbtest/) eller öppna [exempelrapporten](https://caripson.github.io/QReady/sv/rapport/). Två av fyra kontroller är bedömda. Underlag för arkiv och äldre integration saknas.
 2. Läs ett publikt certifikat eller en inventering, jämför rapporter eller [granska en DKIM-post](https://caripson.github.io/QReady/sv/tester/dkim/). Använd bara uppgifter du har rätt att hantera.

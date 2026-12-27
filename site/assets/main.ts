@@ -53,6 +53,14 @@ function refresh(focus?:string){
   if(focus==='step')container.scrollIntoView({block:'start'})
  }
 }
+function selectView(browser:boolean){
+ if(state.report||id!=='home')return
+ stop()
+ state.issue=''
+ state.browserView=browser
+ if(!browser)state.browserResult=undefined
+ refresh(browser?'browser-view':'domain-view')
+}
 function reset(keepLogin=false){
  stop()
  const previous=state
@@ -206,11 +214,9 @@ document.addEventListener('click',async ev=>{
  }
  if(act==='reset'||act==='cancel'){confirmLeave(()=>{reset(id==='home'&&act==='reset');if(act==='cancel')location.assign(url(lang,'checks'))});return}
  if(act==='browser-view'||act==='domain-view'){
- stop()
- state.issue=''
- state.browserView=act==='browser-view'
- history.replaceState(null,'',url(lang,id)+(state.browserView?'#browser':''))
- refresh(act);return
+ const browser=act==='browser-view'
+ history.replaceState(null,'',url(lang,id)+(browser?'#browser':''))
+ selectView(browser);return
  }
  if(act==='browser-test'){await inspectBrowser(state,refresh);return}
  if(act==='scan'||act==='retest'){
@@ -294,7 +300,12 @@ document.addEventListener('keydown',ev=>{
  }
 })
 if(interactive){
- if(id==='home'&&location.hash==='#browser')state.browserView=true
+ if(id==='home'){
+  state.browserView=location.hash==='#browser'
+  window.addEventListener('hashchange',()=>{
+   if(location.hash==='#browser'||!location.hash)selectView(location.hash==='#browser')
+  })
+ }
  refresh()
  if(id==='home')receiveHost(lang,state,refresh)
  window.addEventListener('beforeunload',event=>{
