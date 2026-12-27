@@ -26,7 +26,14 @@ const cache='.generated/images'
 mkdirSync(cache,{recursive:true})
 for (const dark of [false,true]){
  const path=cache+(dark?'/quantum-night.webp':'/quantum-day.webp')
- if(!existsSync(path)||statSync(path).mtimeMs<statSync('scripts/illustration.ts').mtimeMs)await illustration(cache,dark)
+ const sources = ['scripts/illustration.ts']
+ const targets = [path]
+ if (!dark) {
+  sources.push('site/shared.ts', 'node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff')
+  targets.push(cache+'/share-sv.png', cache+'/share-en.png')
+ }
+ const changed = Math.max(...sources.map(file => statSync(file).mtimeMs))
+ if (targets.some(file => !existsSync(file) || statSync(file).mtimeMs < changed)) await illustration(cache,dark)
  for(const width of [448,640]){
   const target=path.replace('.webp','-'+width+'.webp')
   if(!existsSync(target)||statSync(target).mtimeMs<statSync(path).mtimeMs)

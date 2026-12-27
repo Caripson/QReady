@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, lstatSync } from 'node:fs'
 import { parse } from 'parse5'
+import sharp from 'sharp'
 
 const root = 'dist/QReady/'
 const host = 'https://caripson.github.io'
@@ -122,6 +123,17 @@ function checkDiscovery(nodes, file, lang, canonical) {
   assert.equal(png.readUInt32BE(16), Number(meta('og:image:width')))
   assert.equal(png.readUInt32BE(20), Number(meta('og:image:height')))
   return alts
+}
+
+// Check the finished PNG too. A system font once pushed the English
+// question mark into the illustration on the Linux builder.
+for (const lang of ['sv', 'en']) {
+  const gap = await sharp(root + 'assets/share-' + lang + '.png')
+    .extract({ left: 544, top: 0, width: 20, height: 630 })
+    .removeAlpha()
+    .raw()
+    .toBuffer()
+  assert.ok(gap.every((v, i) => v === gap[i % 3]), 'Share card needs a clear text margin for ' + lang)
 }
 
 for (const file of files) {
