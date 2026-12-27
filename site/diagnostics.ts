@@ -24,7 +24,6 @@ function why(t:T,error?:string){
 function metrics(label:string,value:string,hint:string,style:string){
  return `<div class="metric ${style}"><small>${label}</small><strong>${e(value)}</strong><span>${e(hint)}</span></div>`
 }
-const duration=(ms:number)=>ms+' ms'
 function finding(t:T,r:Report,validityText:string){
  const result=keyAgreement(r)
  const c=r.client,h=c.handshake!,leaf=c.chain?.[0]

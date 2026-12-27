@@ -49,8 +49,8 @@ export const guidePages=['first','map','ask','action','tls','inventory','repeat'
 export const systems=['macos','windows','linux'] as const
 export const isCheck=(id:Page):id is Check=>checks.some(c=>c===id)
 export const isInteractive=(id:Page)=>isCheck(id)||['home','report','ask','action','map','dkim'].includes(id)
-export function card(lang:Lang,id:Page,i:Icon,title:string,desc:string,time:string='',style=''){
- return `<a class="card ${style}" href="${url(lang,id)}"><div class="cardtop"><span class="tile">${icon(i,26)}</span>${icon('ArrowUpRight',22)}</div><h3>${title}</h3><p>${desc}</p>${time?`<span class="time">${icon('Clock3',16)}${time}</span>`:''}</a>`
+export function card(lang:Lang,id:Page,i:Icon,title:string,desc:string,time:string='',style='',fragment:''|'#browser'='',mark:Icon='Clock3'){
+ return `<a class="card ${style}" href="${url(lang,id)}${fragment}"><div class="cardtop"><span class="tile">${icon(i,26)}</span>${icon('ArrowUpRight',22)}</div><h3>${title}</h3><p>${desc}</p>${time?`<span class="time">${icon(mark,16)}${time}</span>`:''}</a>`
 }
 export const refs={
  dkim:'https://www.rfc-editor.org/rfc/rfc6376.html#section-3.6',
@@ -66,7 +66,10 @@ export const refs={
  tlsNames:'https://www.rfc-editor.org/rfc/rfc9525.html',
  ocsp:'https://www.rfc-editor.org/rfc/rfc6960.html',
  rfc10024:'https://www.rfc-editor.org/rfc/rfc10024.html',
- inventory:'https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc',
+ longTerm:'https://pages.nist.gov/nccoe-migration-post-quantum-cryptography/FAQ/index.html#what-is-the-harvest-now-decrypt-later-cybersecurity-threat',
+ inventory:'https://pages.nist.gov/nccoe-migration-post-quantum-cryptography/FAQ/index.html#discovery-and-inventory',
+ mlkem:'https://csrc.nist.gov/pubs/fips/203/final',
+ http2:'https://www.rfc-editor.org/rfc/rfc9113.html#section-3.1',
  cbom:'https://cyclonedx.org/docs/1.6/json/',
  sweden:'https://www.ncsc.se/siteassets/publikationer/nationella-rekommendationer-for-overgangen-till-kvantsaker-kryptografi-2026_tga.pdf',
  viewerTLS:'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/adding-cloudfront-headers.html#tls-related-versions',

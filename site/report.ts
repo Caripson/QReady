@@ -1,5 +1,5 @@
 import {diagnostics} from './diagnostics'
-import {type Assessment,type Report,type Task,type Source,type Reason,coverage,rulesVersion,technicalPlan,compare} from '../core/model'
+import {type Assessment,type Report,type Task,type Source,type Reason,coverage,technicalPlan,compare} from '../core/model'
 import {escapeHTML as e} from '../core/export'
 import {type Lang,type Icon,ui,icon,button,fold,type T,source,refs} from './shared'
 import sv from './content/sv/tasks'

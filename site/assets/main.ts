@@ -1,9 +1,10 @@
+import {discovery} from '../discovery'
 import {cancelDkim,dkimAction,updateDkim} from './dkim'
 import {cancelBrowser,inspectBrowser} from './browser'
 import {clearProof,signedIn,signOut} from './auth'
 import {cancelHandoff,handoff,receiveHost} from './handoff'
 import {cancelCheck,scan} from './measure'
-import {type Lang,type Page,type Check,base,ui,url,isInteractive,button,icon,checks} from '../shared'
+import {type Lang,type Page,base,ui,url,button} from '../shared'
 import {answer,type Answer,type Quick,type Report,demo,secondDemo} from '../../core/model'
 import {empty,renderExercise} from '../checks'
 import {preview,templateText} from './export'
@@ -95,9 +96,16 @@ function switchLang(){
  // Never put answers in history. Keep a single entry for this exercise.
  history.replaceState(null,'',url(lang,id)+(state.browserView?'#browser':''))
  const canon=document.querySelector<HTMLLinkElement>('link[rel=canonical]')!
- canon.href=new URL(url(lang,id),canon.href).href
  const desc=document.querySelector<HTMLMetaElement>('meta[name=description]')!
  const old=desc.content;desc.content=alt.dataset.description!;alt.dataset.description=old
+ const tags=discovery(lang,id,document.title,desc.content)
+ canon.href=tags.canonical
+ for(const [name,value] of Object.entries(tags.og)){
+  const tag=document.head.querySelector<HTMLMetaElement>(`meta[property="${name}"]`)
+  if(tag)tag.content=value
+ }
+ const json=document.head.querySelector<HTMLScriptElement>('script[type="application/ld+json"]')
+ if(json)json.textContent=tags.json
  const opened=[...shell.querySelectorAll('details')].map(d=>d.open)
  const previous=shell.querySelector('#exercise')
  if(previous)previous.replaceChildren()
