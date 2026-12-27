@@ -1,5 +1,44 @@
 // Render a twisted torus at build time. The page needs no graphics runtime.
 import sharp from 'sharp'
+import fontkit, { type Font, type GlyphRun } from '@pdf-lib/fontkit'
+import { readFileSync } from 'node:fs'
+import { brandMark, type Lang } from '../site/shared'
+
+// Outline the bundled typeface so Pages and local builds use the same metrics.
+// The card illustration starts at x=564. Leave at least 22 px of clear space.
+const artworkLeft = 564
+const textRight = artworkLeft - 22
+function shareCard(font: Font, lang: Lang) {
+  function line(run: GlyphRun, x: number, y: number, size: number, color: string) {
+    const scale = size / font.unitsPerEm
+    if (x + run.bbox.maxX * scale > textRight || run.glyphs.some(g => g.id === 0)) {
+      throw new Error('Check share card text width and glyph coverage for ' + lang)
+    }
+    let pen = 0
+    const paths = run.glyphs.map((glyph, i) => {
+      const pos = run.positions[i]
+      const dx = pen + pos.xOffset
+      pen += pos.xAdvance
+      return `<path transform="translate(${dx} ${pos.yOffset})" d="${glyph.path.toSVG()}"/>`
+    })
+    return `<g transform="translate(${x} ${y}) scale(${scale} -${scale})" fill="${color}">${paths.join('')}</g>`
+  }
+  const title = lang === 'sv' ? ['Hur redo är ni', 'för kvantdatorer?'] : ['Are you ready for', 'quantum computers?']
+  const rows = title.map(text => font.layout(text))
+  const width = Math.max(...rows.map(row => row.advanceWidth))
+  const size = Math.min(52, Math.floor((textRight - 72) * font.unitsPerEm / width))
+  if (size < 42) throw new Error('Shorten the share card headline for ' + lang)
+  const credit = lang === 'sv' ? 'Skapat av Johan Caripson' : 'Created by Johan Caripson'
+  return Buffer.from(`<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+    <rect fill="#f3faf7" width="1200" height="630"/>
+    <g transform="translate(70 92)">${brandMark}</g>
+    ${line(font.layout('QReady'), 121, 128, 43, '#102741')}
+    ${line(rows[0], 72, 290, size, '#102741')}
+    ${line(rows[1], 72, 354, size, '#102741')}
+    ${line(font.layout(credit), 72, 528, 26, '#32576d')}
+  </svg>`)
+}
+
 const {cos,sin,PI}=Math,tau=2*PI
 export async function illustration(dir:string,dark:boolean){
  let seed=68
@@ -76,9 +115,13 @@ export async function illustration(dir:string,dark:boolean){
  const svg=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1464" height="1224" viewBox="0 0 612 510">${behind}${front}</svg>`)
  const name=dark?'night':'day'
  await sharp(svg).resize(1120).webp({quality:86,alphaQuality:80,effort:5}).toFile(dir+'/quantum-'+name+'.webp')
- if(!dark)for(const lang of ['sv','en']){
-  const title=lang==='sv'?['Hur redo är ni','för kvantdatorer?']:['Are you ready for','quantum computers?']
-  const bg=Buffer.from(`<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg"><rect fill="#f3faf7" width="1200" height="630"/><g font-family="sans-serif" font-weight="bold"><text x="72" y="130" fill="#00766d" font-size="46">QReady</text><text x="72" y="290" font-size="48" fill="#102741">${title[0]}</text><text x="72" y="354" font-size="48" fill="#102741">${title[1]}</text><text x="72" y="528" fill="#32576d" font-size="26">${lang==='sv'?'Skapat av':'Created by'} Johan Caripson</text></g></svg>`)
-  await sharp(bg).composite([{input:await sharp(svg).resize(615).png().toBuffer(),left:564,top:60}]).png().toFile(dir+'/share-'+lang+'.png')
+ if (!dark) {
+  const font = fontkit.create(readFileSync('node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff'))
+  const artwork = await sharp(svg).resize(615).png().toBuffer()
+  for (const lang of ['sv', 'en'] as const) {
+   await sharp(shareCard(font, lang))
+    .composite([{input:artwork, left:artworkLeft, top:60}])
+    .png().toFile(dir+'/share-'+lang+'.png')
+  }
  }
 }
