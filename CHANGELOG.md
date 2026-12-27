@@ -2,6 +2,8 @@
 
 ## Pages · 2026-12-27
 
+- Follow a contract through seven bilingual guides. Read four fields from the sample TLS session, trace a CycloneDX dependency or jump to an editable template. The build checks search and sharing metadata, visible breadcrumbs and reachable pages.
+- Följ ett avtal i sju tvåspråkiga guider. Tolka fyra fält i en TLS-rapport, följ beroenden i en CycloneDX-fil eller gå direkt till en redigerbar mall. Bygget kontrollerar sök- och delningsuppgifter, navigering och att alla sidor går att nå.
 - Check the browser’s actual TLS connection to QReady with one click. No installation, account, domain input or domain test credit is required. The optional local check still shows the groups the browser offers.
 - Testa webbläsarens anslutning till QReady med ett klick. Ingen installation, inloggning eller domän behövs. Domänkvoten påverkas inte. Den lokala klienten kan fortfarande visa vilka grupper webbläsaren erbjuder.
 - Sign in with GitHub for a single basic TLS connection, or verify a hostname by DNS for six TLS profiles, handshake sizes and certificate inspection. Both modes share five tests per account over seven rolling days. The TXT record and the subsequent verification each last seven days. The local client still works without sign-in.

@@ -2,7 +2,7 @@
 
 [Source revision](https://github.com/Caripson/QReady/tree/6c8ffe85771b56cd01a12a299ca6411eecd25284) · [Release](https://github.com/Caripson/QReady/releases/tag/v0.1.0) · [Download metadata](../site/content/release.json) · 26 December 2026 UTC
 
-The preview covers the local clients and Pages. The separate hosted measurement is excluded.
+This record covers the downloadable 0.1.0 clients and the original Pages preview. The hosted checks were added later. [Changes since the preview](../CHANGELOG.md) · [Current Pages source](https://caripson.github.io/QReady/revision.txt) · [Latest verification runs](https://github.com/Caripson/QReady/actions/workflows/quality.yml)
 
 | Check | Evidence |
 | --- | --- |

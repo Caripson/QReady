@@ -1,34 +1,47 @@
 # QReady
 
-**Created by Johan Caripson · Skapat av Johan Caripson**
+[![Quality](https://github.com/Caripson/QReady/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/Caripson/QReady/actions/workflows/quality.yml) [![Publish Pages](https://github.com/Caripson/QReady/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/Caripson/QReady/actions/workflows/pages.yml)
 
-[English](https://caripson.github.io/QReady/en/) · [Svenska](https://caripson.github.io/QReady/sv/) · [Example report](https://caripson.github.io/QReady/en/report/) · [Releases](https://github.com/Caripson/QReady/releases)
+**Check what protects a connection. Learn what to verify next.**
 
-QReady helps you identify data that needs long-term protection, review the evidence for one service and agree on a next step. It includes a static bilingual site and an optional local client for macOS, Windows and Linux.
+QReady helps you test TLS, interpret certificates and plan a transition to post-quantum cryptography. Start with a fictional contract, test your browser or inspect a report on your device.
 
-**0.1.0 preview.** A self-assessment or a single observation cannot certify an organisation. You can use the site and local client without an account. Online domain checks use GitHub sign-in. Only an advanced domain check needs a DNS record.
+Med QReady kan du testa TLS, tolka certifikat och planera övergången till postkvantkryptografi. Börja med ett fiktivt avtal, testa webbläsaren eller granska en rapport på din dator.
 
-## Try it in English
+[English](https://caripson.github.io/QReady/en/) · [Svenska](https://caripson.github.io/QReady/sv/) · [Download 0.1.0 preview](https://github.com/Caripson/QReady/releases/tag/v0.1.0) · [Apache 2.0](LICENSE) · Created by Johan Caripson · Skapat av Johan Caripson
 
-[Test your browser](https://caripson.github.io/QReady/en/#browser) without installing an app or signing in. The test shows the key exchange observed on the connection to QReady through AWS CloudFront. It uses no domain test credits.
+## Start here · Börja här
 
-1. [Take the quick check](https://caripson.github.io/QReady/en/checks/quick-check/) or follow [the fictional example](https://caripson.github.io/QReady/en/report/). The example assesses two of four controls. Evidence about an archive and a legacy integration is missing.
-2. Use [the checks](https://caripson.github.io/QReady/en/checks/) to inspect one public certificate, a filtered inventory, an earlier report, a CycloneDX 1.6 CBOM or a public DKIM TXT value. You can compare two QReady reports. The browser reads the data in memory.
-3. To check a domain [online](https://caripson.github.io/QReady/en/), select **Basic test** for one TLS connection to a public hostname. Confirm the connection and sign in with GitHub. **Advanced test** compares up to six TLS profiles and inspects the certificate path. Only this mode requires DNS control. You have seven days to add and verify the TXT record. Once verified, remove it and retest that exact hostname for seven days with the same account. Both modes share five measurements per account in seven rolling days. You can also use the local client for TLS, browser offers and DKIM lookups. A normal handshake shows what one client and one endpoint negotiated. Read key agreement, the certificate’s public key and its issuer signature separately. A DNS key alone cannot verify a sent message.
-4. Save the findings and a plan. Check the preview and hide identifiers before sharing. Print uses the same locally generated PDF pages.
+| English | Svenska |
+| --- | --- |
+| [Test your browser](https://caripson.github.io/QReady/en/#browser) | [Testa webbläsaren](https://caripson.github.io/QReady/sv/#browser) |
+| [Check a domain](https://caripson.github.io/QReady/en/) | [Testa en domän](https://caripson.github.io/QReady/sv/) |
+| [What is Q-day?](https://caripson.github.io/QReady/en/q-day/) | [Vad är Q-day?](https://caripson.github.io/QReady/sv/q-day/) |
+| [Get a plan in six questions](https://caripson.github.io/QReady/en/checks/quick-check/) | [Få en plan med sex frågor](https://caripson.github.io/QReady/sv/tester/snabbtest/) |
+| [Read a TLS report](https://caripson.github.io/QReady/en/guides/tls/) | [Tolka en TLS-rapport](https://caripson.github.io/QReady/sv/guider/tls/) |
+| [Check a DKIM key](https://caripson.github.io/QReady/en/checks/dkim/) | [Kontrollera en DKIM-nyckel](https://caripson.github.io/QReady/sv/tester/dkim/) |
+| [Explore a sample report](https://caripson.github.io/QReady/en/report/) | [Öppna en exempelrapport](https://caripson.github.io/QReady/sv/rapport/) |
+| [All checks and exercises](https://caripson.github.io/QReady/en/checks/) | [Alla tester och övningar](https://caripson.github.io/QReady/sv/tester/) |
 
-## Prova på svenska
+### What the checks cover
 
-[Testa din webbläsare](https://caripson.github.io/QReady/sv/#browser) utan installation eller inloggning. Testet visar vilket nyckelutbyte som användes på anslutningen till QReady via AWS CloudFront. Det påverkar inte kvoten för domäntester.
+- **Browser** checks key agreement on the connection to QReady through AWS CloudFront. It needs no installation, account or domain test credit.
+- **Domain** uses GitHub sign-in. A basic test makes one TLS connection. Advanced mode compares up to six profiles and inspects the certificate chain. You have seven days to verify the exact hostname with a DNS TXT record. Remove the record once verified. The same account can retest that hostname for seven more days. Both modes share five tests in any seven-day period.
+- **Files** stay on your device. Inspect a public X.509 certificate, a DKIM TXT record, a CycloneDX 1.6 CBOM or a QReady report. Compare reports, edit a plan and preview the PDF before sharing. Print uses the same pages.
 
-1. Gör [snabbtestet](https://caripson.github.io/QReady/sv/tester/snabbtest/) eller öppna [exempelrapporten](https://caripson.github.io/QReady/sv/rapport/). Två av fyra kontroller är bedömda. Underlag för arkiv och äldre integration saknas.
-2. Läs ett publikt certifikat eller en inventering, jämför rapporter eller [granska en DKIM-post](https://caripson.github.io/QReady/sv/tester/dkim/). Använd bara uppgifter du har rätt att hantera.
-3. På [startsidan](https://caripson.github.io/QReady/sv/) kan du välja **Grundtest** för en TLS-anslutning till ett publikt värdnamn. Godkänn anslutningen och logga in med GitHub. **Fördjupat test** jämför upp till sex TLS-profiler och granskar certifikatkedjan. Bara det läget kräver DNS-bevis. Du har sju dygn på dig att lägga in och verifiera TXT-posten. Ta sedan bort den. Samma konto kan testa exakt samma värdnamn i sju dygn efter verifieringen. Lägena delar på fem tester per konto under sju rullande dygn. Med den lokala klienten kan du testa TLS, se vad webbläsaren erbjuder och slå upp DKIM utan inloggning. En enskild TLS-anslutning visar bara vad som förhandlades vid det tillfället. En publicerad nyckel bevisar inte att ett mejl har signerats.
-4. Granska rapporten före delning. Skriv ut eller hämta samma formgivna PDF. Spara handlingsplanen och planera omtest.
+One TLS handshake shows what one client and one endpoint negotiated. Read key agreement, the certificate’s public key and its issuer signature separately. A DNS key alone cannot verify a sent message.
+
+### Vad testerna visar
+
+- **Webbläsare** visar nyckelutbytet på anslutningen till QReady via AWS CloudFront. Ingen installation eller inloggning behövs. Domänkvoten påverkas inte.
+- **Domän** kräver GitHub-inloggning. Grundtestet gör en TLS-anslutning. Fördjupat test jämför upp till sex profiler och granskar certifikatkedjan. Du har sju dygn på dig att verifiera värdnamnet med en TXT-post i DNS. Ta sedan bort posten. Samma konto kan testa värdnamnet igen i sju dygn efter verifieringen. Lägena delar på fem tester under sju rullande dygn.
+- **Filer** stannar på din enhet. Granska ett publikt X.509-certifikat, en DKIM-post, en CycloneDX 1.6 CBOM eller en QReady-rapport. Jämför rapporter, redigera en plan och granska PDF-filen före delning. Utskriften använder samma sidor.
+
+En TLS-anslutning visar vad en klient och en server valde vid mättillfället. Granska nyckelutbytet, certifikatets publika nyckel och utfärdarens signatur var för sig. En nyckel i DNS visar inte om ett mejl har signerats.
 
 ## Run locally · Kör lokalt
 
-[Download 0.1.0](https://github.com/Caripson/QReady/releases/tag/v0.1.0) · [Build and platform evidence](docs/verification.md)
+[Build and platform evidence](docs/verification.md) · [Release history](CHANGELOG.md) · [Known limitations](docs/testing.md)
 
 Use the [platform guides](https://caripson.github.io/QReady/en/tools/) or [guiderna på svenska](https://caripson.github.io/QReady/sv/verktyg/). Only use archives linked to a tested version. Verify the SHA-256 digest and GitHub build attestation. Respect your device’s application policy.
 
@@ -46,7 +59,7 @@ Open [English on loopback](http://127.0.0.1:4173/QReady/en/) or [svenska lokalt]
 
 ```sh
 go run ./cli help --lang sv
-go run ./cli demo --out ./example-results --lang en
+go run ./cli demo --out ./results --lang en
 go run ./cli preview --file ./fixtures/example.pem
 ```
 
@@ -65,7 +78,7 @@ python3 scripts/smoke.py --keep-results
 npx tsx scripts/parity.ts
 ```
 
-The Playwright suite uses synthetic examples, controlled browser routes and loopback. The optional adapter tests run without AWS. See [release and rollback](docs/release.md), [testing](docs/testing.md), [security](SECURITY.md) and [contributing](CONTRIBUTING.md).
+The site audit checks the [sitemap](https://caripson.github.io/QReady/sitemap.xml), navigation, language pairs, headings, social cards and structured data in the generated HTML. The Playwright suite uses synthetic examples, controlled browser routes and loopback. The optional adapter tests run without AWS. See [release and rollback](docs/release.md), [testing](docs/testing.md), [security](SECURITY.md) and [contributing](CONTRIBUTING.md).
 
 ## Design and data
 

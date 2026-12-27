@@ -1,7 +1,7 @@
 import {browserPanel,browserIntro} from './browser'
 import {signedIn} from './assets/auth'
 import config from './service.json'
-import {type Lang,ui,icon,button,base,url,type T} from './shared'
+import {type Lang,ui,icon,button,url} from './shared'
 import {artwork} from './home'
 import {escapeHTML as e} from '../core/export'
 import type {State} from './checks'

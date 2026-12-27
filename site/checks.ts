@@ -1,9 +1,10 @@
+import configuration from './service.json'
 import {emptyDkim} from './assets/dkim'
 import {dkimView} from './dkim'
 import type {BrowserResult} from './browser'
 import {domainIntro,hostedStatus} from './domain'
-import {type T,type Lang,type Page,type Check,type Icon,checks,ui,icon,card,button,fold,url} from './shared'
-import {type Quick,type Task,type Report,type Answer,answer,blank,plan,technicalPlan,demo,coverage} from '../core/model'
+import {type T,type Lang,type Page,type Check,type Icon,checks,ui,icon,card,button,fold} from './shared'
+import {type Task,type Report,type Answer,blank,plan,technicalPlan,demo} from '../core/model'
 import {type Edits,field,reportView,supplier,planHTML,comparison} from './report'
 import svQ from './content/sv/questions'
 import enQ from './content/en/questions'
@@ -24,10 +25,29 @@ export const descriptions=(t:T):Record<Check,[Icon,string,string,string]>=>({
 export const privacyLine=(t:T)=>`<span class="time">${icon('LockKeyhole',16)}${t('Allt behandlas på din enhet','Processed on your device')}</span>`
 export function catalogue(lang:Lang){
  const {t,n,link}=ui(lang)
- return `<p>${privacyLine(t)} · ${t('Alla tester har exempel. Inget konto behövs.','All checks have examples. No account needed.')} ${link('privacy')}</p>${[0,4].map(start=>`<h2>${start?t('Tekniska tester','Technical checks'):t('Praktiska övningar','Practical exercises')}</h2><div class="grid duo">${checks.slice(start,start+4).map(id=>{
- const [i,min,desc,limit]=descriptions(t)[id]
- return card(lang,id,i,n[id],desc+' '+limit,min+' · '+id.toUpperCase(),start?'blue':'')
- }).join('')}${start?card(lang,'dkim','KeyRound',n.dkim,t('Kontrollera om en RSA- eller Ed25519-nyckel för e-postsignering finns i DNS. Du kan också granska ett offentligt TXT-värde offline.','Check for an RSA or Ed25519 mail signing key in DNS. You can also inspect a public TXT value offline.'),'1 min · DKIM','blue'):''}</div>`).join('')}`
+ const list=descriptions(t)
+ const hosted=!!configuration.endpoint
+ const online=hosted?t('GitHub-inloggning · 5 tester på 7 dygn','GitHub sign-in · 5 tests in 7 days'):t('Lokal klient','Local client')
+ const group=(start:number)=>checks.slice(start,start+4).map(id=>{
+  const [i,min,desc,limit]=list[id]
+  return card(lang,id,i,n[id],desc+' '+limit,min+' · '+id.toUpperCase(),start?'blue':'')
+ }).join('')
+ return `<h2>${t('TLS och e-post','TLS and email')}</h2>
+ <div class="grid trio">
+ ${card(lang,'home','Globe',t('Testa en domän','Test a domain'),hosted
+ ?t('Gör ett grundtest med en TLS-anslutning. Verifiera domänen med DNS om du vill prova fler profiler.','Run a basic check with one TLS connection. Verify the hostname through DNS to try more profiles.')
+ :t('Gör en TLS-anslutning till en domän som du har tillstånd att testa.','Make one TLS connection to a domain you are authorised to test.'),online,'','',hosted?'UserRound':'Terminal')}
+ ${card(lang,'home','Monitor',t('Testa webbläsaren','Test your browser'),hosted
+ ?t('Se vilken TLS-version och vilket nyckelutbyte din anslutning till QReady använder.','See which TLS version and key exchange your connection to QReady uses.')
+ :t('Se vilka TLS-grupper webbläsaren erbjuder lokalt eller följ länken till onlinetestet.','See which TLS groups the browser offers locally or follow the link to the online check.'),t('Utan konto','No account needed'),'blue','#browser','ShieldCheck')}
+ ${card(lang,'dkim','KeyRound',n.dkim,t('Läs en offentlig TXT-post i webbläsaren eller slå upp en DKIM-nyckel i DNS med den lokala klienten.','Read a public TXT record in the browser or look up a DKIM key in DNS with the local client.'),'1 min · DKIM','purple')}
+ </div>
+ <h2>${t('Praktiska övningar','Practical exercises')}</h2>
+ <p class="catalogue-note">${t('Använd ett fiktivt avtal eller tänk på en egen tjänst. Dina svar stannar i fliken.','Use a fictional contract or think of your own service. Your answers stay in this tab.')}</p>
+ <div class="grid duo">${group(0)}</div>
+ <h2>${t('Granska filer i webbläsaren','Inspect files in your browser')}</h2>
+ <p class="catalogue-note">${t('Välj en fil eller prova med exempeldata. Filerna läses på din enhet.','Choose a file or try a sample. Files are read on your device.')} ${link('privacy')}</p>
+ <div class="grid duo">${group(4)}</div>`
 }
 export function empty(){
  return {dkim:emptyDkim(),browserView:false,mode:'basic' as 'basic'|'advanced',browserResult:undefined as BrowserResult|undefined,session:'',sessionUntil:0,verifiedUntil:0,checkURL:'',verifyURL:'',remaining:0,resetAt:0,host:'',authorized:false,record:'',recordExpires:0,challenge:'',expires:0,quick:blank(),step:0,done:false,answers:[] as number[],flags:[] as number[],edits:{} as Edits,day:new Date().toISOString().slice(0,10),report:undefined as Report|undefined,previous:undefined as Report|undefined,issue:'',reading:false,skipped:false,custom:false,info:''}
@@ -41,8 +61,8 @@ export function activeTasks(id:Page,s:State):Task[]{
  return []
 }
 export function activeReport(id:Page,s:State){return id==='report'||id==='action'?demo():s.report}
-export function controls(lang:Lang,id:Page,s:State){
- const {t,link}=ui(lang)
+function controls(lang:Lang,id:Page){
+ const {t}=ui(lang)
  return `<div class="tools-bar"><div class="facts">${checks.includes(id as Check)?`<span>${icon('Clock3',17)}${descriptions(t)[id as Check][1]}</span>`:''}${privacyLine(t)}</div>
  <div class="actions">${button('reset',icon('RotateCcw',16)+t('Rensa','Clear'),'btn small plain')}${button('cancel',icon('X',17)+t('Avbryt','Cancel'),'btn small plain')}</div></div>`
 }
@@ -90,9 +110,9 @@ export function planSection(lang:Lang,id:Page,s:State){
  <p class="muted">${t('Du förhandsgranskar filen innan du sparar. Resultatet är ett planeringsstöd och ger ingen certifiering.','Preview the file before saving. This is planning guidance and provides no certification.')}</p></section>`
 }
 export function renderExercise(lang:Lang,id:Page,s:State){
- const {t,link,cta}=ui(lang)
+ const {t,cta}=ui(lang)
  if(id==='dkim')return dkimView(lang,s)
- const start=controls(lang,id,s)
+ const start=controls(lang,id)
  if(id==='home')return s.report?`<div class="wrap inner live"><div class="live-head"><h1 data-focus tabindex="-1">${e(s.host)}</h1><div class="actions">${button('reset',icon('RotateCcw',17)+t('Nytt test','New test'),'btn secondary small')}${button('pdf',icon('Download',18)+t('Hämta PDF','Get PDF'),'btn primary small')}</div></div>${hostedStatus(lang,s)}${reportView(lang,s.report)}${planSection(lang,id,s)}</div>`:domainIntro(lang,s)
  if(id==='p1')return start+p1(lang,s)
  if(id==='report')return start+reportView(lang,demo())+planSection(lang,id,s)+fold(t('Fråga om arkivet och integrationen','Ask about the archive and integration'),supplier(lang,s.edits))+`<div class="actions">${cta('t2',t('Öppna egen rapport','Open your own report'),'secondary')}${cta('t4',undefined,'plain')}</div>`

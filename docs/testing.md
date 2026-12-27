@@ -6,6 +6,7 @@ This repository is a preview. Record the revision, operating system, architectur
 | --- | --- |
 | QR-01–06 | Licence, notice, contribution templates, clean checkout and read-only Quality workflow |
 | QR-07–12 | Paired language links, sitemap and metadata audit, responsive views, no-script reading path, direct routes, 404, examples and sources |
+| QR-10–11 | Compare JSON-LD breadcrumbs to visible links, follow the language selector to each page, check the share image sizes and verify metadata after switching languages with a populated form |
 | QR-13–16 | Unknown and skipped answers, editing, language switch, supplier questions and a migration exercise |
 | QR-17–20 | Certificate and inventory boundaries, static connection report, order, comparison, independent controls and missing inputs |
 | QR-21 | Redaction, A4 PDF, printing, offline HTML, JSON, CSV and CycloneDX import |

@@ -1,5 +1,5 @@
 import {miniStats} from './content/statistics'
-import {type Lang,ui,icon,card,base,button,source,fold,systems,url} from './shared'
+import {type Lang,ui,icon,card,base,button,source,systems} from './shared'
 import {demo,toolVersion} from '../core/model'
 import {reportList} from './report'
 
@@ -18,7 +18,7 @@ export function pathways(lang:Lang){
 }
 export const qdayText=(lang:Lang)=>{
  const {t}=ui(lang)
- return t('Q-day är ett namn för den dag då en tillräckligt kraftfull kvantdator skulle kunna göra vissa av dagens vanliga sätt att skydda information osäkra. Ingen vet när det blir möjligt.','Q-day is the name for the point when a sufficiently powerful quantum computer could put some widely used ways of protecting information at risk. Nobody knows when that will happen.')
+ return t('Q-day är den dag då en kvantdator skulle kunna göra vanliga kryptografiska metoder som RSA osäkra. Ingen vet när det kan ske.','Q-day is the day a quantum computer could make common cryptographic methods such as RSA unsafe. Nobody knows when that might happen.')
 }
 export function timeline(lang:Lang){
  const {t}=ui(lang)
@@ -50,15 +50,15 @@ export function platforms(lang:Lang){
  return `<div class="grid trio platforms">${systems.map((s,i)=>`<article class="panel" data-os="${s}"><div class="cardtop">${icon((['Monitor','SquareTerminal','Terminal'] as const)[i],28)}<small>v${toolVersion}</small></div><h3>${n[s]}</h3><p>${['Intel / Apple Silicon · sh','x64 · PowerShell 7','x64 / arm64 · sh'][i]}</p>${link(s,t('Hämta och verifiera','Download and verify')+icon('ArrowRight',17),'textlink')}</article>`).join('')}</div>`
 }
 export function home(lang:Lang){
- const {t,cta,link}=ui(lang)
+ const {t,cta}=ui(lang)
  return `<div class="wrap quicktools">
  <div class="section-top"><h2>${t('Tekniska tester','Technical checks')}</h2>${cta('checks',t('Alla tester','All checks'),'plain')}</div>
  <div class="grid trio">
  ${card(lang,'t1','FileCheck2',t('Certifikatanalys','Certificate analysis'),t('Läs en PEM- eller DER-fil. Granska nyckel, signatur, giltighet och X.509-tillägg.','Read PEM or DER. Inspect key, signature, validity and X.509 extensions.'),'X.509 · PEM / DER')}
- ${card(lang,'t3','Network',t('TLS-förhandling','TLS handshake'),t('Se förhandlad grupp, certifikatkedja, kryptosvit och anslutningstider.','See negotiated group, certificate chain, cipher suite and connection times.'),'TLS 1.2 / 1.3','blue')}
+ ${card(lang,'t3','Network',t('Läs en TLS-rapport','Read a TLS report'),t('Öppna en mätning eller prova ett exempel. Se vald grupp, certifikatkedja och anslutningstider.','Open a measurement or try a sample. See the negotiated group, certificate chain and connection times.'),'TLS 1.2 / 1.3','blue')}
  ${card(lang,'t4','GitCompareArrows',t('Jämför rapporter','Compare reports'),t('Följ ett byte över tid. Hitta ändringar, saknade kontroller och nya beroenden.','Follow a migration over time. Find changes, missing checks and new dependencies.'),'QReady JSON','purple')}
  </div></div>
- <section class="band"><div class="wrap block split"><div><span class="over">${t('Exempelrapport','Example report')}</span><h2>${t('Hybridnyckelutbyte. Klassisk signatur.','Hybrid key agreement. Traditional signature.')}</h2><p>${t('Det ena kan vara infört innan det andra är på plats. Följ en fiktiv TLS-session från förhandling till rotcertifikat och se varför två kontroller återstår.','One can be in place before the other. Follow a fictional TLS session from handshake to root certificate and see why two checks remain.')}</p>${cta('report',t('Öppna hela rapporten','Open full report'))}</div><div class="panel">${reportList(lang,demo(),true)}</div></div></section>
+ <section class="band"><div class="wrap block split"><div><span class="over">${t('Exempelrapport','Example report')}</span><h2>${t('Hybridnyckelutbyte. Klassisk signatur.','Hybrid key agreement. Traditional signature.')}</h2><p>${t('Nyckelutbytet hjälper till att skydda överföringen. Signaturen hör till certifikatet. Följ ett fiktivt avtal och se varför arkivet och en äldre koppling återstår att kontrollera.','Key agreement helps protect the transfer. The signature belongs to the certificate. Follow a fictional contract and see why the archive and a legacy integration still need checking.')}</p>${cta('report',t('Öppna hela rapporten','Open full report'))}</div><div class="panel">${reportList(lang,demo(),true)}</div></div></section>
  ${miniStats(lang)}
  ${pathways(lang)}
  <section class="band"><div class="wrap block"><div class="split"><div><span class="over">${t('Vad händer nu?','What’s happening now?')}</span><h2>${t('Vad är Q-day?','What is Q-day?')}</h2><p>${qdayText(lang)}</p>${cta('qday',t('Läs om Q-day','Learn about Q-day'),'plain')}</div>${timeline(lang)}</div>${shortCase(lang)}</div></section>
