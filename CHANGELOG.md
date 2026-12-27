@@ -2,6 +2,8 @@
 
 ## Pages · 2026-12-27
 
+- Check the browser’s actual TLS connection to QReady with one click. No installation, account, domain input or domain test credit is required. The optional local check still shows the groups the browser offers.
+- Testa webbläsarens anslutning till QReady med ett klick. Ingen installation, inloggning eller domän behövs. Domänkvoten påverkas inte. Den lokala klienten kan fortfarande visa vilka grupper webbläsaren erbjuder.
 - Sign in with GitHub for a single basic TLS connection, or verify a hostname by DNS for six TLS profiles, handshake sizes and certificate inspection. Both modes share five tests per account over seven rolling days. The TXT record and the subsequent verification each last seven days. The local client still works without sign-in.
 - Logga in med GitHub för ett grundtest med en TLS-anslutning eller verifiera domänen med DNS för sex TLS-profiler, trafikmängd och certifikatkontroll. Båda lägena delar på fem tester per konto under sju rullande dygn. Du har sju dygn på dig att lägga in TXT-posten och sju dygn för omtest efter verifiering. Den lokala klienten fungerar som tidigare utan inloggning.
 

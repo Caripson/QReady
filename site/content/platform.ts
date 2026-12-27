@@ -1,4 +1,4 @@
-import { type Lang, ui, icon, button, systems, github } from '../shared'
+import { type Lang, ui, icon, button, systems, github, host, url } from '../shared'
 import { toolVersion } from '../../core/model'
 import { escapeHTML as e } from '../../core/export'
 import release from './release.json'
@@ -64,7 +64,8 @@ export function platform(lang: Lang, id: System) {
         )
       : t('Välj x64 för x86_64 och ARM64 för aarch64.', 'Choose x64 for x86_64 and ARM64 for aarch64.')
   return `<div class="reading"><div class="facts"><span>${icon('Clock3')}10 min</span><span>${win ? 'PowerShell 7' : 'Terminal · /bin/sh'}</span><span>v${toolVersion} · ${t('Förhandsversion', 'Preview')}</span></div>
- <p>${t('Starta QReady på din dator och kör domän-, webbläsar- och DKIM-testet i ditt vanliga webbfönster.', 'Start QReady on your computer to check domains, browser support and DKIM in your own browser.')} ${link('report', t('Se exempelrapport', 'See sample report'))}</p>
+ <p>${t('Klienten kan testa domäner, läsa vilka TLS-grupper webbläsaren erbjuder och slå upp DKIM.', 'The app can test domains, read the TLS groups your browser offers and look up DKIM.')} ${link('report', t('Se exempelrapport', 'See sample report'))}</p>
+ <p><a href="${host}${url(lang,'home')}#browser" rel="noreferrer">${t('Testa webbläsaren online utan installation','Test your browser online without installing the app')}</a></p>
  <h2>1. ${t('Välj rätt paket', 'Choose your package')}</h2><p>${t('Provat på', 'Tested on')} ${support}. ${tip}</p>
  ${builds}
  <h2>2. ${t('Verifiera arkivet', 'Verify the archive')}</h2><p>${t('Jämför hela SHA-256-värdet med kontrollsumman för din version. Bekräfta sedan byggintyget med GitHub CLI. Avbryt om uppgifter saknas eller avviker.', 'Compare the complete SHA-256 value with the checksum for your version. Verify the build attestation using GitHub CLI. Stop if anything is missing or differs.')}</p>

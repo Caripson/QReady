@@ -69,6 +69,7 @@ export const refs={
  inventory:'https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc',
  cbom:'https://cyclonedx.org/docs/1.6/json/',
  sweden:'https://www.ncsc.se/siteassets/publikationer/nationella-rekommendationer-for-overgangen-till-kvantsaker-kryptografi-2026_tga.pdf',
+ viewerTLS:'https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/adding-cloudfront-headers.html#tls-related-versions',
  githubCookies:'https://docs.github.com/en/site-policy/privacy-policies/github-cookies',
  pages:'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages'
 }

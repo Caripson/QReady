@@ -13,7 +13,8 @@ export function validity(c:Pick<ChainItem,'notAfter'|'notBefore'>,at:string){
  return {days,state}
 }
 
-export const profileIds = ['default','X25519MLKEM768','SecP256r1MLKEM768','SecP384r1MLKEM1024','classic13','classic12'] as const
+export const hybridGroups = ['X25519MLKEM768','SecP256r1MLKEM768','SecP384r1MLKEM1024'] as const
+export const profileIds = ['default',...hybridGroups,'classic13','classic12'] as const
 export type Profile = {
  id: typeof profileIds[number]
  status: 'ok'|'alert'|'timeout'|'certificate'|'failed'|'skipped'

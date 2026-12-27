@@ -11,6 +11,7 @@ This repository is a preview. Record the revision, operating system, architectur
 | QR-21 | Redaction, A4 PDF, printing, offline HTML, JSON, CSV and CycloneDX import |
 | QR-22–26 | Local client, metadata allowlist, one authorised handshake, browser offer, explicit DKIM selector lookup and offline outputs |
 | QR-27–30 | Native archive smoke matrix, checksum, provenance, CLI reports read by browser parser, comparison and cleanup |
+| QR-23, QR-31 | Browser deep link, one explicit CORS request, edge responses without origin calls, actual negotiation separate from local offers, unknown and reused sessions |
 | QR-31–32 | Data minimisation, negative inputs, third-party notices, keyboard navigation, axe and browser tests |
 | QR-37–39 | Controlled OAuth return, signed paths, quota, DNS proof, address restrictions, pause, recovery and concurrency tests. Real billing data can lag. |
 

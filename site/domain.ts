@@ -1,3 +1,4 @@
+import {browserPanel,browserIntro} from './browser'
 import {signedIn} from './assets/auth'
 import config from './service.json'
 import {type Lang,ui,icon,button,base,url,type T} from './shared'
@@ -21,6 +22,7 @@ export function domainIntro(lang:Lang,s:State){
  const {t,link}=ui(lang)
  const local=isLocal()
  const remote=!local&&!!config.endpoint
+ const browser=browserIntro(t,local)
  const login=remote&&!signedIn(s)
  const action=login
   ? githubMark+t('Logga in med GitHub','Sign in with GitHub')
@@ -30,13 +32,13 @@ export function domainIntro(lang:Lang,s:State){
  const tip=remote?t('5 tester per konto på 7 dygn. Vi sparar kodade värden för konto och domän. GitHub kan sätta kakor vid inloggning.','5 tests per account in 7 days. We store coded account and domain details. GitHub may set cookies at sign-in.'):local?t('Klienten gör ett DNS-uppslag och en TLS-anslutning på port 443.','The client makes one DNS lookup and a TLS connection on port 443.'):t('Domänen skickas inte till GitHub.','The domain is never sent to GitHub.')
  return `<section class="hero"><div class="wrap split hero-in">
  <div class="hero-copy"><div class="over">${t('Kvantberedskap · TLS','Quantum readiness · TLS')}</div>
- <h1>${s.browserView?t('Vad stöder <em>din webbläsare?</em>','What does <em>your browser offer?</em>'):t('Hur kvantredo är <em>din domän?</em>','Is your domain <em>quantum ready?</em>')}</h1>
- <p class="lead">${s.browserView?t('Se om din webbläsare erbjuder hybridnyckelutbyte i TLS 1.3.','Check if your browser offers hybrid key agreement in TLS 1.3.'):t('Kontrollera TLS, nyckelutbyte och certifikatkedja. Se vad som används i dag och vad ni behöver följa upp.','Check TLS, key agreement and the certificate chain. See what’s in use today and what to review next.')}</p>
+ <h1>${s.browserView?browser.title:t('Hur kvantredo är <em>din domän?</em>','Is your domain <em>quantum ready?</em>')}</h1>
+ <p class="lead">${s.browserView?browser.lead:t('Kontrollera TLS, nyckelutbyte och certifikatkedja. Se vad som används i dag och vad ni behöver följa upp.','Check TLS, key agreement and the certificate chain. See what’s in use today and what to review next.')}</p>
  <div class="test-tabs" id="browser">
  ${button('domain-view',icon('Globe',17)+t('Domän','Domain'),'tab',`aria-pressed="${!s.browserView}"`)}
  ${button('browser-view',icon('Monitor',17)+t('Webbläsare','Browser'),'tab js',`aria-pressed="${s.browserView}"`)}
  ${link('dkim',icon('KeyRound',17)+'DKIM')}${link('t1',icon('FileCheck2',17)+t('Certifikat','Certificate'))}${link('t2',icon('FolderOpen',17)+t('Rapport','Report'))}</div>
- ${s.browserView?browserPanel(lang,s):`
+ ${s.browserView?browserPanel(lang,s,local,remote):`
  ${remote?`<div class="test-modes" role="radiogroup" aria-label="${t('Välj TLS-test','Choose a TLS test')}">
  <label><input id="mode-basic" type="radio" name="check-mode" value="basic" ${!deep?'checked':''} ${s.reading?'disabled':''}><span>${t('Grundtest','Basic test')}<small>${t('1 profil · Utan TXT','1 profile · No TXT')}</small></span></label>
  <label><input id="mode-advanced" type="radio" name="check-mode" value="advanced" ${deep?'checked':''} ${s.reading?'disabled':''}><span>${t('Fördjupat test','Advanced test')}<small>${t('6 profiler · DNS TXT','6 profiles · DNS TXT')}</small></span></label>
@@ -56,7 +58,7 @@ export function domainIntro(lang:Lang,s:State){
  <small>${t('Koden gäller till','Code valid until')} ${localTime(lang,s.recordExpires)}</small>
  </div>`:''}${error(lang,s)}${s.reading?`<div class="scan-progress" role="status"><progress></progress>${login?t('Inväntar GitHub…','Waiting for GitHub…'):t('Kontrollerar anslutningen…','Checking the connection…')} ${button('cancel-scan',t('Avbryt','Cancel'),'btn small plain')}</div>`:''}</div>
 `}
- <div class="quick-paths">${link('report',icon('FileText',18)+t('Se ett exempel','See an example'),'textlink')}${link('p1',t('Gör snabbtestet','Take the quick check')+icon('ArrowRight',16),'textlink')}</div>
+ <div class="quick-paths">${s.browserView?`<a href="${url(lang,'tls')}#browser-check" class="textlink">${icon('BookOpen',18)}${t('Så fungerar testet','How the test works')}</a>`:link('report',icon('FileText',18)+t('Se ett exempel','See an example'),'textlink')}${link('p1',t('Gör snabbtestet','Take the quick check')+icon('ArrowRight',16),'textlink')}</div>
  </div>${artwork()}</div></section>`
 }
 function localTime(lang:Lang,seconds:number){
@@ -102,20 +104,4 @@ function error(lang:Lang,s:State){
  <p>${t('Starta QReady i läget serve. Knappen fyller i namnet i din lokala klient på port 4173. Bekräfta där att du har tillstånd innan testet börjar.','Start QReady in serve mode. The button fills in the name in your local client on port 4173. Confirm permission there before the check begins.')}</p>
  <div class="actions">${button('handoff',t('Öppna lokal klient','Open local client')+icon('ArrowRight',17),'btn primary js')}${link('tools',t('Hämta klienten','Get the client'))}</div></div>`
  return `<p class="warning" role="alert">${hints[s.issue]??hints.failed}</p>`
-}
-export function browserPanel(lang:Lang,state:State){
- const {t,link}=ui(lang)
- if(!isLocal())return `<div class="browser-card"><p>${t('Låt den lokala klienten läsa vilka TLS-grupper just den här webbläsaren erbjuder. Testet stannar på din dator.','Use the local client to read the TLS groups offered by this browser. The test stays on your computer.')}</p><div class="actions"><a class="btn primary" href="http://127.0.0.1:4173${url(lang,'home')}#browser">${t('Öppna lokal klient','Open local client')}${icon('ArrowRight',17)}</a>${link('tools',t('Hämta klienten','Get the client'))}</div></div>`
- const o=state.offer
- const hybrid=o?.groups.filter(a=>['X25519MLKEM768','SecP256r1MLKEM768','SecP384r1MLKEM1024'].includes(a))??[]
- const classic=o?.groups.filter(a=>!hybrid.includes(a))??[]
- const measured=o?`<div class="offer-result"><h2>${icon(hybrid.length?'CircleCheck':'CircleHelp',22)}${hybrid.length?t('Webbläsaren erbjuder postkvantstöd','Browser offers post-quantum support'):t('Inget hybridutbyte observerat','No hybrid exchange observed')}</h2><dl>
- <div><dt>TLS 1.3</dt><dd>${o.tls13?t('Erbjuds','Offered'):t('Ej observerat','Not observed')}</dd></div>
- <div><dt>${t('Hybridgrupper','Hybrid groups')}</dt><dd>${e(hybrid.join(', '))||'—'}</dd></div>
- <div><dt>${t('Klassiska grupper','Traditional groups')}</dt><dd>${e(classic.join(', '))||'—'}</dd></div></dl>
- <p>${t('Visar kända grupper i webbläsarens ClientHello. Vilken grupp som används beror också på servern.','Shows recognised groups in the browser’s ClientHello. The server also affects which group is used.')}</p></div>`:''
- return `<div class="browser-card"><div aria-live="polite">${measured}${!o?`<p>${t('Webbläsaren inleder en TLS-anslutning på den här datorn. QReady läser vilka grupper den erbjuder och avslutar direkt.','The browser starts a TLS connection on this computer. QReady reads the offered groups and immediately closes it.')}</p>`:''}
- ${state.issue?`<p class="warning" role="alert">${state.issue==='busy'?t('Vänta sex sekunder innan du provar igen.','Wait six seconds before retrying.'):t('Webbläsaren kunde inte mätas. Inget resultat finns.','Unable to observe this browser. No result is available.')}</p>`:''}</div>
- ${button('browser-test',icon('Monitor',18)+(state.reading?t('Läser erbjudna grupper…','Reading offered groups…'):o?t('Prova igen','Test again'):t('Testa min webbläsare','Test my browser')),'btn primary js',state.reading?'disabled':'')}
- <div class="scan-facts">${icon('LockKeyhole',15)}${t('Bara på denna dator. Ingen domän, inloggning eller extern trafik.','On this computer only. No domain, sign-in or external traffic.')}</div></div>`
 }
